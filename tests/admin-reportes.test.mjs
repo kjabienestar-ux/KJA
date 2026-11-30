@@ -77,3 +77,61 @@ test('las seis vistas previas son ficticias y permiten explorar hojas sin consul
   assert.equal(w.document.getElementById('reports-preview').open,false);
   w.close();
 });
+test('asistencia y evidencias permite elegir personas, período y PDF desde Reportes', async () => {
+  const w = setup();
+  w.db = {rpc:async () => ({data:{ok:true, personas:[{id:1,nombre:'Persona ficticia',area:'Marketing'}]}})};
+  w.KJAAttendanceReport = {period:(from,to)=>({from,to})};
+  w.KJAFacebookPDF = {load:async()=>{}};
+  let saved, queried;
+  w.collectAttendanceReport = async (people,range,progress,options) => {
+    queried={people,range,options};
+    return {reports:[{totals:{faltas:0}}]};
+  };
+  w.buildFocusedAttendancePdf = () => ({save:name=>{saved=name;}});
+  w.document.querySelector('[data-report="individual"]').click();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  const form=w.document.querySelector('#reports-period form');
+  form.elements.from.value='2026-11-01';
+  form.elements.to.value='2026-11-20';
+  form.elements.people.options[0].selected=true;
+  form.elements.format.value='pdf';
+  await form.onsubmit({preventDefault(){}});
+  assert.equal(queried.people[0].id,1);
+  assert.equal(queried.range.to,'2026-11-20');
+  assert.equal(queried.options.signFiles,true);
+  assert.match(saved,/2026-11-01_2026-11-20.pdf$/);
+  assert.equal(w.APP.adminSection,'reportes');
+  w.close();
+});
+test('Facebook descarga Excel y PDF del período elegido sin navegar',async()=>{
+  const w=setup();
+  w.URL.createObjectURL=()=> 'blob:test';
+  w.URL.revokeObjectURL=()=>{};
+  const downloads=[];
+  w.HTMLAnchorElement.prototype.click=function(){downloads.push(this.download);};
+  const calls=[];
+  w.db={rpc:async(name,args)=>{
+    calls.push({name,args});
+    return {data:{filas:[{area:'Marketing',fecha:'2026-11-10'}]}};
+  }};
+  w.KJAAttendanceReport={period:(from,to)=>({from,to})};
+  w.KJAFacebookReport={days:()=>{},matrix:(rows,from,to)=>[{area:rows[0].area,from,to}]};
+  w.KJAFacebookExcel={build:(groups,meta)=>{assert.equal(meta.desde,'2026-11-10');return new Uint8Array([1]);}};
+  w.KJAFacebookPDF={load:async()=>{},build:()=>new Uint8Array([2])};
+  w.document.querySelector('[data-report="facebook"]').click();
+  const form=w.document.querySelector('#reports-period form');
+  form.elements.from.value='2026-11-10';
+  form.elements.to.value='2026-11-15';
+  for(const format of ['xlsx','pdf']){
+    form.elements.format.value=format;
+    await form.onsubmit({preventDefault(){}});
+  }
+  assert.equal(calls.length,2);
+  assert.equal(calls[0].name,'dash_reporte_facebook');
+  assert.equal(calls[0].args.p_hasta,'2026-11-15');
+  assert.deepEqual(downloads,['KJA_facebook_2026-11-10_2026-11-15.xlsx','KJA_facebook_2026-11-10_2026-11-15.pdf']);
+  assert.equal(w.APP.adminSection,'reportes');
+  assert.equal(w.document.querySelectorAll('.report-file-icon').length,0);
+  assert.ok(w.document.querySelector('[data-preview] svg'));
+  w.close();
+});

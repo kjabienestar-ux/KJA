@@ -56,7 +56,7 @@
       title:'Cumplimiento de comparticiones',
       headers:['Área', 'Colaboradores', 'Cumplidas', 'Pendientes', 'Cumplimiento'],
       rows:[['Marketing', '5', '22', '3', badge('88 %', 'success')], ['Clínica', '4', '16', '4', badge('80 %', 'success')]],
-      caption:'Ejemplo de la vista por área. La descarga depende de la vista y los filtros elegidos en Facebook.'
+      caption:'Ejemplo de la vista por área. El reporte incluye todas las áreas para el período seleccionado.'
     }, {
       label:'Por persona',
       title:'Resultados de cada colaborador',
