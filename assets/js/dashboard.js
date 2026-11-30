@@ -3007,8 +3007,9 @@ async function showAdminSection(section){
   if(section==='roles'&&!(APP.identity.isSystem&&APP.access.rol==='direccion')){toast('Los roles están reservados al administrador de sistemas.',true);section='overview'}
   if(section==='ranking'&&APP.access.rol!=='direccion')section='overview';
   if(section==='facebook'&&APP.access.rol!=='direccion')section='overview';
-  const allowed=['overview','seguimiento','control','ranking','facebook','lista','mes','cierres','asignaciones','colaboradores','contratos','roles','marcado'];
+  const allowed=['overview','seguimiento','control','reportes','ranking','facebook','lista','mes','cierres','asignaciones','colaboradores','contratos','roles','marcado'];
   APP.adminSection=allowed.includes(section)?section:'overview';
+  if($('admin-reportes-section'))$('admin-reportes-section').hidden=APP.adminSection!=='reportes';
   $('admin-overview-section').hidden=APP.adminSection!=='overview';
   $('admin-control-section').hidden=APP.adminSection!=='control';
   $('admin-seguimiento-section').hidden=APP.adminSection!=='seguimiento';
@@ -3059,7 +3060,8 @@ async function showAdminSection(section){
     if(typeof loadAdminRoles==='function')loader=()=>loadAdminRoles();
   }else if(APP.adminSection==='colaboradores'||APP.adminSection==='contratos'){
     if(typeof loadAdminTeam==='function')loader=()=>loadAdminTeam();
-  }else loader=()=>loadAdminHub();
+  }else if(APP.adminSection==='reportes')window.KJAReportes.render();
+  else loader=()=>loadAdminHub();
   if(loader)await withAdminSkeleton(APP.adminSection,loader);
 }
 
@@ -3874,6 +3876,7 @@ renderAnnouncementDots('announcement-viewer-dots','announcement-viewer-image','a
 showAnnouncement(0);
 function refreshActiveAdminSection(){
   const section=APP.adminSection;
+  if(section==='reportes')return window.KJAReportes.render();
   if(section==='seguimiento')return window.KJASeguimiento?.load();
   const loader=section==='ranking'&&typeof loadAdminRanking==='function'?()=>loadAdminRanking():section==='control'&&typeof loadAdminControl==='function'?()=>loadAdminControl():section==='lista'?()=>loadAdminAttendance():(section==='mes'||section==='resumen')&&typeof loadAdminMonth==='function'?()=>loadAdminMonth(true):['cierres','asignaciones'].includes(section)&&typeof loadAdminCloses==='function'?()=>loadAdminCloses():section==='marcado'&&typeof loadAdminAccess==='function'?()=>loadAdminAccess():section==='roles'&&typeof loadAdminRoles==='function'?()=>loadAdminRoles():(section==='colaboradores'||section==='contratos')&&typeof loadAdminTeam==='function'?()=>loadAdminTeam():()=>loadAdminHub();
   return withAdminSkeleton(section,loader);

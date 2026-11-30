@@ -147,7 +147,10 @@ test('pendientes: opción propia con rango, filtros de área y nombre, vacío y 
   assert.deepEqual(asked,['2026-11-02','2026-11-03','2026-11-04','2026-11-05']);assert.equal(blobs.length,1);assert.equal(box.dataset.stage,'success');
   assert.equal(w.document.getElementById('seg-download-filename').textContent,'pendientes-2026-11-02_2026-11-05.xlsx');
   assert.match(w.document.getElementById('seg-download-filedetail').textContent,/solo estados en rojo/);
-  const text=new TextDecoder().decode(new Uint8Array(await blobs[0].arrayBuffer()));assert.ok(text.includes('José'));assert.ok(!text.includes('Otra'));
+  const bytes=await new Promise((resolve,reject)=>{
+    const reader=new w.FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsArrayBuffer(blobs[0]);
+  });
+  const text=new TextDecoder().decode(new Uint8Array(bytes));assert.ok(text.includes('José'));assert.ok(!text.includes('Otra'));
   mode='empty';controller.open();click('[data-download="pending"]');click('#seg-x-download');await tick();
   assert.equal(box.dataset.stage,'empty');assert.equal(w.document.getElementById('seg-download-state-title').textContent,'No hay pendientes en rojo');assert.equal(blobs.length,1);
   mode='fail';controller.open();click('[data-download="pending"]');click('#seg-x-download');await tick();

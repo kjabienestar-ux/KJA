@@ -169,11 +169,13 @@
       if(dialog.open){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}
       if(restoreFocus){const launch=root.querySelector('#seg-export');if(launch&&!launch.hidden&&!launch.disabled)launch.focus({preventScroll:true});}
     }
-    function open(){
+    function open(type){
       const ctx=context();if(!permitted(ctx))return false;
       generation++;busy=false;owner=ctx.owner;file='xlsx';mode.value='day';from.value=to.value=ctx.date||today();stage='choose';notice.textContent='';picker?.close();sync();render();
       if(!dialog.open){if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');}
-      dialog.querySelector('[data-download="xlsx"]').focus();return true;
+      if(Object.hasOwn(titles,type))dialog.querySelector('[data-download="'+type+'"]').click();
+      else dialog.querySelector('[data-download="xlsx"]').focus();
+      return true;
     }
     function refresh(){if(!dialog.open)return;if(!permitted(context())||context().owner!==owner){close({restoreFocus:false});return}if(stage==='config')sync();}
     function progress(done,total){const percent=Math.round(done/total*100);el('seg-download-progress').setAttribute('aria-valuenow',String(percent));el('seg-download-progress').firstElementChild.style.width=percent+'%';el('seg-download-progress-label').textContent=done+' de '+total+' días consultados';notice.textContent='Consultando '+done+' de '+total+' días.';}
