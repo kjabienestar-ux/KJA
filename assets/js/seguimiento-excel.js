@@ -146,6 +146,7 @@
       picker?.sync();controls();
     }
     function render(){
+      dialog.querySelectorAll('.seg-d-option').forEach(option=>{option.hidden=!!context().formats&&!context().formats.includes(option.dataset.download);});
       el('seg-download-choose').hidden=stage!=='choose';el('seg-download-config').hidden=stage!=='config';el('seg-download-state').hidden=['choose','config'].includes(stage);
       el('seg-download-title').textContent=stage==='choose'?'¿Qué deseas descargar?':stage==='config'?titles[file]:'Descargas de asistencia';
       el('seg-download-intro').textContent=stage==='choose'?'Elige el archivo y luego configura el período.':stage==='config'?(file==='csv'?'Descarga el detalle completo de una fecha.':'Elige el período que necesitas consultar.'):titles[file];
@@ -233,7 +234,7 @@
       if(b.dataset.period){if(mode.value!==b.dataset.period){mode.value=b.dataset.period;mode.onchange();}return;}
       const action=b.dataset.download;
       if(action==='close'){close();return;}
-      if(Object.hasOwn(titles,action)){file=action;mode.value='day';to.value=from.value;stage='config';render();if(picker)picker.focus();else from.focus();return;}
+      if(Object.hasOwn(titles,action)){if(context().formats&&!context().formats.includes(action))return;file=action;mode.value='day';to.value=from.value;stage='config';render();if(picker)picker.focus();else from.focus();return;}
       if(action==='back'){picker?.close();stage=stage==='config'||stage==='success'?'choose':'config';notice.textContent='';render();if(stage==='choose')dialog.querySelector('[data-download="xlsx"]').focus();else if(picker)picker.focus();else from.focus();return;}
       if(action==='primary'){if(stage==='success')close();else if(stage==='empty'){stage='config';render();}else void download();}
     });

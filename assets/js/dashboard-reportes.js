@@ -2,7 +2,7 @@
 (function () {
   const root = document.getElementById('admin-reportes-section');
   if (!root) return;
-  const dialog = root.querySelector('dialog');
+  const dialog = root.querySelector('#reports-period');
   const form = dialog.querySelector('form');
   const status = form.querySelector('[role="status"]');
   let generation = 0;
@@ -10,8 +10,8 @@
 
   function render() {
     for (const button of root.querySelectorAll('[data-report]')) {
-      const restricted = ['xlsx', 'csv', 'pending', 'facebook', 'control'].includes(button.dataset.report);
-      (button.closest('article') || button).hidden = restricted && APP.access.rol !== 'direccion';
+      const restricted = ['xlsx', 'pending', 'facebook'].includes(button.dataset.report);
+      (button.closest('[data-report-card]') || button).hidden = restricted && APP.access.rol !== 'direccion';
     }
   }
 
@@ -55,7 +55,7 @@
     if (type === 'individual') {
       await showAdminSection('colaboradores');
       if (APP.adminSection === 'colaboradores') peopleSwitchTab('informes');
-    } else if (type === 'facebook' || type === 'control') await showAdminSection(type);
+    } else if (type === 'facebook') await showAdminSection(type);
     else if (type === 'utp' || type === 'faltas') openPeriod(button);
     else window.KJASeguimiento.openReport(type);
   });

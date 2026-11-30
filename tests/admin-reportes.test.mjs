@@ -42,3 +42,38 @@ test('UTP cruza institución, sede universitaria, estado activo y horario vigent
   assert.deepEqual([...selected],[1]);
   w.close();
 });
+test('las seis vistas previas son ficticias y permiten explorar hojas sin consultar datos', () => {
+  const w = setup();
+  let closed;
+  w.HTMLDialogElement.prototype.close = function () { this.open = false; closed = true; };
+  w.eval(read('assets/js/dashboard-reportes-preview.js'));
+  w.db = {rpc:() => {throw Error('La vista previa no debe consultar datos');}};
+  assert.equal(w.document.querySelector('[data-report="csv"]'),null);
+  assert.equal(w.document.querySelector('[data-report="control"]'),null);
+  for (const button of w.document.querySelectorAll('[data-preview]')) {
+    button.click();
+    const dialog = w.document.getElementById('reports-preview');
+    assert.equal(dialog.open,true);
+    assert.match(dialog.textContent,/personas y datos ficticios/);
+    let hasSilhouette = false;
+    for (const tab of dialog.querySelectorAll('[role="tab"]')) {
+      tab.click();
+      assert.equal(tab.getAttribute('aria-selected'),'true');
+      assert.ok(dialog.querySelector('#reports-preview-panel').textContent.length > 50);
+      hasSilhouette ||= !!dialog.querySelector('.preview-silhouette');
+    }
+    assert.ok(hasSilhouette);
+    dialog.querySelector('[data-preview-close]').click();
+    assert.equal(closed,true);
+  }
+  w.document.querySelector('[data-preview="pending"]').click();
+  let configured;
+  w.KJASeguimiento = {openReport:type => {configured = type;}};
+  w.document.getElementById('reports-preview-configure').click();
+  assert.equal(configured,'pending');
+  w.APP.access.rol = 'lider';
+  w.KJAReportes.render();
+  w.document.querySelector('[data-preview="pending"]').click();
+  assert.equal(w.document.getElementById('reports-preview').open,false);
+  w.close();
+});

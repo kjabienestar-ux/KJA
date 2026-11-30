@@ -156,3 +156,21 @@ test('pendientes: opción propia con rango, filtros de área y nombre, vacío y 
   mode='fail';controller.open();click('[data-download="pending"]');click('#seg-x-download');await tick();
   assert.equal(box.dataset.stage,'error');assert.equal(blobs.length,1);
 });
+test('el catálogo limita el selector a Excel y Seguimiento conserva CSV',()=>{
+  const {w,api}=setup();
+  let ctx={date:'2026-11-02',today:'2026-11-17',owner:'a',allowed:true,formats:['xlsx','pending']};
+  const controller=api.mount(w.document.getElementById('root'),()=>ctx,async()=>({}));
+  controller.open();
+  const csv=w.document.querySelector('[data-download="csv"]');
+  assert.equal(csv.hidden,true);
+  csv.click();
+  assert.equal(w.document.querySelector('dialog').dataset.stage,'choose');
+  controller.close();
+  ctx={...ctx,formats:null};
+  controller.open();
+  assert.equal(csv.hidden,false);
+  csv.click();
+  assert.equal(w.document.querySelector('dialog').dataset.stage,'config');
+  controller.close();
+  w.close();
+});

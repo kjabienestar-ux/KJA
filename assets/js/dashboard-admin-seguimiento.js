@@ -494,6 +494,7 @@
     const today = isoLima();
     return {
       date: catalog ? today : S.date,
+      formats: catalog ? ['xlsx', 'pending'] : null,
       today,
       area: catalog ? '' : S.area,
       areaLabel: catalog ? '' : $s('area').selectedOptions[0]?.textContent || '',

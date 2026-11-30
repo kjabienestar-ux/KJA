@@ -104,7 +104,7 @@
 <link rel="stylesheet" href="assets/css/paginas/kja-metrics.css?v=ds-51-focus">
 <link rel="stylesheet" href="assets/css/paginas/kja-area-group.css?v=ds-51-focus">
 <link rel="stylesheet" href="assets/css/paginas/dashboard-loading-motion.css?v=ds-51-specialized">
-<link rel="stylesheet" href="assets/css/paginas/dashboard-reportes.css">
+<link rel="stylesheet" href="assets/css/paginas/dashboard-reportes.css?v=2">
 </head>
 <body>
 
@@ -1597,13 +1597,44 @@
 
       <section id="admin-reportes-section" hidden aria-labelledby="reports-title">
         <h2 id="reports-title">Reportes</h2>
-        <div class="admin-panel reports-list"><article class="report-row"><div><h3>Marcaciones</h3><p>Entrada, salida y estado diario.</p></div><button type="button" class="admin-secondary-action" data-report="xlsx">Exportar Excel</button></article>
-<article class="report-row"><div><h3>Pendientes de jornada</h3><p>Jornadas incompletas o sin entrada.</p></div><button type="button" class="admin-secondary-action" data-report="pending">Exportar Excel</button></article>
-<article class="report-row"><div><h3>Seguimiento diario</h3><p>Detalle operativo de una fecha.</p></div><button type="button" class="admin-secondary-action" data-report="csv">Exportar CSV</button></article>
-<article class="report-row"><div><h3>Colaboradores con faltas</h3><p>Asistencia del período de quienes registran al menos una falta.</p></div><button type="button" class="admin-secondary-action" data-report="faltas">Exportar Excel</button></article>
-<article class="report-row"><div><h3>UTP Lima Centro · presencial</h3><p>Asistencia de colaboradores activos con días presenciales en su horario semanal vigente.</p></div><button type="button" class="admin-secondary-action" data-report="utp">Exportar Excel</button></article>
+        <div class="reports-list"><article class="report-row" data-report-card="xlsx">
+ <div class="report-file-icon" aria-hidden="true"><span>XLS</span></div>
+ <div class="report-copy"><small>Excel</small><h3>Marcaciones</h3><p>Consultar entradas, salidas y estado de asistencia por fecha.</p></div>
+ <div class="report-actions"><button type="button" class="admin-secondary-action" data-preview="xlsx" aria-label="Ver ejemplo de Marcaciones">Ver ejemplo</button><button type="button" class="admin-primary-action" data-report="xlsx">Elegir período</button></div>
+</article>
+<article class="report-row" data-report-card="pending">
+ <div class="report-file-icon" aria-hidden="true"><span>XLS</span></div>
+ <div class="report-copy"><small>Excel</small><h3>Pendientes de jornada</h3><p>Identificar jornadas en rojo y saber qué falta resolver.</p></div>
+ <div class="report-actions"><button type="button" class="admin-secondary-action" data-preview="pending" aria-label="Ver ejemplo de Pendientes de jornada">Ver ejemplo</button><button type="button" class="admin-primary-action" data-report="pending">Elegir período</button></div>
+</article>
+<article class="report-row" data-report-card="faltas">
+ <div class="report-file-icon" aria-hidden="true"><span>XLS</span></div>
+ <div class="report-copy"><small>Excel</small><h3>Colaboradores con faltas</h3><p>Revisar la asistencia de quienes registran faltas en el período.</p></div>
+ <div class="report-actions"><button type="button" class="admin-secondary-action" data-preview="faltas" aria-label="Ver ejemplo de Colaboradores con faltas">Ver ejemplo</button><button type="button" class="admin-primary-action" data-report="faltas">Elegir período</button></div>
+</article>
+<article class="report-row" data-report-card="utp">
+ <div class="report-file-icon" aria-hidden="true"><span>XLS</span></div>
+ <div class="report-copy"><small>Excel</small><h3>UTP Lima Centro · presencial</h3><p>Consultar la asistencia de colaboradores activos de esta sede con días presenciales en su horario vigente.</p></div>
+ <div class="report-actions"><button type="button" class="admin-secondary-action" data-preview="utp" aria-label="Ver ejemplo de UTP Lima Centro · presencial">Ver ejemplo</button><button type="button" class="admin-primary-action" data-report="utp">Elegir período</button></div>
+</article>
+<article class="report-row" data-report-card="individual">
+ <div class="report-file-icon" aria-hidden="true"><span>DOC</span></div>
+ <div class="report-copy"><small>Excel · PDF</small><h3>Asistencia y evidencias</h3><p>Revisar puntualidad y entregas de los colaboradores seleccionados.</p></div>
+ <div class="report-actions"><button type="button" class="admin-secondary-action" data-preview="individual" aria-label="Ver ejemplo de Asistencia y evidencias">Ver ejemplo</button><button type="button" class="admin-primary-action" data-report="individual">Configurar informe</button></div>
+</article>
+<article class="report-row" data-report-card="facebook">
+ <div class="report-file-icon" aria-hidden="true"><span>DOC</span></div>
+ <div class="report-copy"><small>Excel · PDF</small><h3>Comparticiones de Facebook</h3><p>Comparar el cumplimiento de comparticiones por área, persona y fecha.</p></div>
+ <div class="report-actions"><button type="button" class="admin-secondary-action" data-preview="facebook" aria-label="Ver ejemplo de Comparticiones de Facebook">Ver ejemplo</button><button type="button" class="admin-primary-action" data-report="facebook">Configurar informe</button></div>
+</article>
 </div>
-        <p class="reports-other">Otros informes <button class="admin-secondary-action" data-report="control">Control diario · CSV</button> <button class="admin-secondary-action" data-admin-section="mes">Mes completo · CSV</button> <button class="admin-secondary-action" data-report="individual">Asistencia y evidencias</button> <button class="admin-secondary-action" data-report="facebook">Facebook · Excel y PDF</button></p>
+        <dialog id="reports-preview" aria-labelledby="reports-preview-title" aria-describedby="reports-preview-note">
+          <header class="reports-preview-head"><div><small>VISTA PREVIA ILUSTRATIVA</small><h3 id="reports-preview-title"></h3><p id="reports-preview-goal"></p></div><button type="button" class="admin-secondary-action" data-preview-close aria-label="Cerrar vista previa">Cerrar</button></header>
+          <p id="reports-preview-note">Ejemplo con personas y datos ficticios.</p>
+          <div class="reports-preview-tabs" role="tablist" aria-label="Contenido del reporte"></div>
+          <section id="reports-preview-panel" role="tabpanel" tabindex="0"></section>
+          <footer class="reports-preview-footer"><p id="reports-preview-caption"></p><button type="button" class="admin-primary-action" id="reports-preview-configure">Configurar reporte</button></footer>
+        </dialog>
         <dialog id="reports-period" aria-labelledby="reports-period-title"><form><h3 id="reports-period-title"></h3><div class="reports-fields"><label>Desde <input required type="date" name="from"></label><label>Hasta <input required type="date" name="to"></label></div><p role="status"></p><button type="button" class="admin-secondary-action" data-close>Cerrar</button> <button class="admin-primary-action">Descargar Excel</button></form></dialog>
       </section>
       <div id="admin-overview-section">
@@ -3907,8 +3938,8 @@
 <script src="assets/js/dashboard-assignment-hours.js?v=4"></script>
 <script src="assets/js/dashboard-assignments.js?v=ds-51-calendar-retry"></script>
 <script src="assets/js/dashboard-admin-control.js?v=18"></script>
-<script src="assets/js/seguimiento-excel.js?v=12-reportes"></script>
-<script src="assets/js/dashboard-admin-seguimiento.js?v=53-reportes"></script>
+<script src="assets/js/seguimiento-excel.js?v=13-reportes"></script>
+<script src="assets/js/dashboard-admin-seguimiento.js?v=54-reportes"></script>
 <script src="assets/js/dashboard-admin-lateral.js?v=estatico-4"></script>
 <script src="assets/js/marketing-model.js?v=studio-16"></script>
 <dialog id="marketing-delete-dialog" class="marketing-delete-dialog" aria-labelledby="marketing-delete-title" aria-describedby="marketing-delete-description">
@@ -3956,6 +3987,7 @@
 <script src="assets/js/dashboard-contract-areas.js?v=51-1"></script>
 <script src="assets/js/dashboard-role-history.js?v=1"></script>
 <script src="assets/js/dashboard-engineering-contact.js?v=2"></script>
-<script src="assets/js/dashboard-reportes.js"></script>
+<script src="assets/js/dashboard-reportes.js?v=2"></script>
+<script src="assets/js/dashboard-reportes-preview.js?v=1"></script>
 </body>
 </html>

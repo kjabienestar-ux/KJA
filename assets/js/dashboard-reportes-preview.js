@@ -1,0 +1,129 @@
+/* Ejemplos editoriales estáticos. Abrirlos no consulta datos de colaboradores. */
+(function () {
+  const root = document.getElementById('admin-reportes-section');
+  const dialog = document.getElementById('reports-preview');
+  if (!root || !dialog) return;
+  const tabs = dialog.querySelector('[role="tablist"]');
+  const panel = dialog.querySelector('[role="tabpanel"]');
+  const person = name => '<span class="preview-person"><span class="preview-silhouette" aria-hidden="true"></span>' + name + '</span>';
+  const badge = (text, tone = 'neutral') => '<span class="preview-state preview-state-' + tone + '">' + text + '</span>';
+  const table = (headers, rows) => '<div class="preview-table-wrap"><table><thead><tr>' + headers.map(text => '<th scope="col">' + text + '</th>').join('') + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map((cell, index) => (index ? '<td>' : '<th scope="row">') + cell + (index ? '</td>' : '</th>')).join('') + '</tr>').join('') + '</tbody></table></div>';
+  const people = [person('Alex Torres'), person('Sam Rivera'), person('Dani Flores')];
+  const summary = {
+    title: 'Resumen de asistencia',
+    headers: ['Colaborador', 'Puntuales', 'Tardanzas', 'Justificados', 'Faltas'],
+    rows: [[people[0], '8', '1', '0', '1'], [people[1], '9', '0', '1', '0'], [people[2], '7', '1', '0', '2']],
+    caption: 'Totales por colaborador para el período elegido. El archivo también incluye identidad, institución, área y observaciones.'
+  };
+  const schedules = {
+    title: 'Horario semanal vigente',
+    headers: ['Colaborador', 'Lunes', 'Miércoles', 'Viernes'],
+    rows: people.map(name => [name, badge('08–13 · Virtual'), badge('08–13 · Presencial', 'success'), badge('08–13 · Virtual')]),
+    caption: 'Horarios vigentes al descargar, con modalidad y franja horaria. El Excel incluye los siete días de la semana.'
+  };
+  const attendance = {
+    title: 'Asistencia por fecha',
+    headers: ['Colaborador', 'Lun 02', 'Mar 03', 'Mié 04', 'Jue 05', 'Vie 06'],
+    rows: [[people[0], badge('P', 'success'), badge('T', 'warning'), badge('F', 'error'), badge('P', 'success'), badge('P', 'success')], [people[1], badge('P', 'success'), badge('J'), badge('P', 'success'), badge('P', 'success'), badge('P', 'success')], [people[2], badge('F', 'error'), badge('P', 'success'), badge('P', 'success'), badge('T', 'warning'), badge('P', 'success')]],
+    caption: 'P · puntual, T · tardanza, J · justificado y F · falta. El Excel despliega los días del período y las horas válidas.'
+  };
+  const common = [{label:'Resumen', ...summary}, {label:'Horarios', ...schedules}, {label:'Asistencia', ...attendance}];
+  const examples = {
+    xlsx: [{
+      label:'Marcaciones',
+      title:'Entrada y salida, fecha por fecha',
+      headers:['Colaborador / área', 'Horario', 'Ingreso', 'Estado', 'Salida'],
+      rows:[[people[0] + '<small>Marketing</small>', '08–13', '07:58', badge('Normal', 'success'), '13:02'], [people[1] + '<small>Clínica</small>', '08–13', '08:14', badge('Tardanza', 'warning'), '13:05'], [people[2] + '<small>Ingeniería</small>', '08–13', '—', badge('No marcó', 'error'), '—']],
+      caption:'Ejemplo de un día. Para varias fechas, cada día ocupa una columna con ingreso, salida y estado.'
+    }],
+    pending: [{
+      label:'Pendientes',
+      title:'Qué falta resolver en cada jornada',
+      headers:['Colaborador', 'Estado', 'Pendientes', 'Entrada', 'Salida'],
+      rows:[[people[0], badge('Incompleta', 'error'), 'Salida sin registrar', '07:58', '—'], [people[2], badge('Sin entrada', 'error'), 'Entrada sin registrar', '—', '—']],
+      caption:'Incluye únicamente jornadas en rojo. Al elegir varias fechas, agrega la fecha y agrupa los casos de cada colaborador.'
+    }],
+    faltas: common.map((sheet, index) => index === 0 ? {...sheet, rows:summary.rows.filter((row, i) => i !== 1)} : {...sheet, rows:sheet.rows.filter((row, i) => i !== 1)}),
+    utp: common,
+    individual: [...common, {
+      label:'PDF · evidencias',
+      title:'Detalle de asistencia y entregas',
+      evidence:true,
+      caption:'El PDF presenta el detalle y los enlaces a evidencias disponibles. El Excel concentra Resumen, Horarios y Asistencia.'
+    }],
+    facebook: [{
+      label:'Por área',
+      title:'Cumplimiento de comparticiones',
+      headers:['Área', 'Colaboradores', 'Cumplidas', 'Pendientes', 'Cumplimiento'],
+      rows:[['Marketing', '5', '22', '3', badge('88 %', 'success')], ['Clínica', '4', '16', '4', badge('80 %', 'success')]],
+      caption:'Ejemplo de la vista por área. La descarga depende de la vista y los filtros elegidos en Facebook.'
+    }, {
+      label:'Por persona',
+      title:'Resultados de cada colaborador',
+      headers:['Colaborador', 'Área', 'Cumplidas', 'Pendientes', 'Cumplimiento'],
+      rows:[[people[0], 'Marketing', '4', '1', badge('80 %', 'success')], [people[1], 'Clínica', '3', '2', badge('60 %', 'warning')]],
+      caption:'Permite comparar resultados individuales dentro del período seleccionado.'
+    }, {
+      label:'Revisión diaria',
+      title:'Comparticiones por fecha',
+      headers:['Colaborador', 'Lun 02', 'Mar 03', 'Mié 04'],
+      rows:[[people[0], badge('Sí', 'success'), badge('No', 'error'), badge('Sí', 'success')], [people[1], badge('Sí', 'success'), badge('Sí', 'success'), badge('No aplica')]],
+      caption:'La matriz diaria distingue cumplimiento, pendientes y fechas sin evaluación.'
+    }]
+  };
+  let currentType;
+  let trigger;
+  function select(index) {
+    const example = examples[currentType][index];
+    tabs.querySelectorAll('[role="tab"]').forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(index === i));
+      tab.tabIndex = index === i ? 0 : -1;
+    });
+    panel.setAttribute('aria-labelledby', 'report-example-tab-' + index);
+    const content = example.evidence
+      ? '<div class="preview-evidence"><div><h4>' + people[0] + '</h4><p>04 noviembre · Ingreso puntual</p><dl><dt>Entrada</dt><dd>07:58</dd><dt>Salida</dt><dd>13:02</dd><dt>Entregas</dt><dd>RPE y comparticiones completos</dd></dl></div><div class="preview-photo"><span class="preview-silhouette" aria-hidden="true"></span><span>Foto de entrada · ejemplo</span></div></div>'
+      : table(example.headers, example.rows);
+    panel.innerHTML = '<div class="preview-sheet"><header><span>KJA</span><div><h4>' + example.title + '</h4><p>Noviembre 2026 · Datos ficticios</p></div></header>' + content + '</div>';
+    dialog.querySelector('#reports-preview-caption').textContent = example.caption;
+  }
+  root.addEventListener('click', event => {
+    const button = event.target.closest('[data-preview]');
+    if (!button || !APP.access.acceso_panel || button.closest('article').hidden) return;
+    currentType = button.dataset.preview;
+    trigger = button;
+    const card = button.closest('article');
+    dialog.querySelector('h3').textContent = card.querySelector('h3').textContent;
+    dialog.querySelector('#reports-preview-goal').textContent = card.querySelector('.report-copy p').textContent;
+    tabs.innerHTML = examples[currentType].map((sheet, i) => '<button type="button" role="tab" id="report-example-tab-' + i + '" aria-controls="reports-preview-panel" data-sheet="' + i + '">' + sheet.label + '</button>').join('');
+    select(0);
+    dialog.showModal();
+    dialog.querySelector('[data-preview-close]').focus();
+  });
+  tabs.onclick = event => {
+    const tab = event.target.closest('[data-sheet]');
+    if (tab) select(Number(tab.dataset.sheet));
+  };
+  tabs.onkeydown = event => {
+    const options = [...tabs.querySelectorAll('button')];
+    let index = options.indexOf(document.activeElement);
+    if (index < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === 'Home') index = 0;
+    else if (event.key === 'End') index = options.length - 1;
+    else index = (index + (event.key === 'ArrowRight' ? 1 : -1) + options.length) % options.length;
+    select(index);
+    options[index].focus();
+  };
+  dialog.querySelector('[data-preview-close]').onclick = () => dialog.close();
+  dialog.addEventListener('click', event => { if (event.target === dialog) {
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  }});
+  dialog.addEventListener('close', () => {
+    if (!root.hidden && !document.querySelector('dialog[open]')) trigger?.focus();
+  });
+  dialog.querySelector('#reports-preview-configure').onclick = () => {
+    dialog.close();
+    root.querySelector('[data-report="' + currentType + '"]').click();
+  };
+})();
