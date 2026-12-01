@@ -494,7 +494,7 @@
     const today = isoLima();
     return {
       date: catalog ? today : S.date,
-      formats: catalog ? ['xlsx', 'pending'] : null,
+      formats: catalog ? ['xlsx', 'pending', 'entregables'] : null,
       today,
       area: catalog ? '' : S.area,
       areaLabel: catalog ? '' : $s('area').selectedOptions[0]?.textContent || '',
@@ -504,7 +504,10 @@
       active: APP.view === 'gestion' && (catalog || (APP.adminSection === 'seguimiento' && !root.hidden))
     };
   }
-  downloads=global.KJASeguimientoExcel?.mount(root,downloadContext,read,{csv:exportDay,pending:pendingDay});
+  // Lecturas de «Cumplimiento de entregables» que no son por fecha única: Facebook por período y áreas del equipo.
+  const safeRpc=async(name,args)=>{try{return await db.rpc(name,args)}catch(error){return {error}}};
+  const deliverables={facebook:(desde,hasta)=>safeRpc('dash_reporte_facebook',{p_desde:desde,p_hasta:hasta}),areas:()=>safeRpc('dash_admin_equipo',{p_incluir_inactivos:false})};
+  downloads=global.KJASeguimientoExcel?.mount(root,downloadContext,read,{csv:exportDay,pending:pendingDay,deliverables});
   root.addEventListener('click',event=>{void handle(event).catch(()=>message('No se pudo completar la acción. Actualiza e inténtalo nuevamente.','error'))});
   $s('search').addEventListener('input',()=>{
     if((S.person||S.busy)&&!canLeave()){$s('search').value=S.query;return}
@@ -546,5 +549,5 @@
     signedCache.clear();requests.clear();currentLoad=null;
     $s('workspace').innerHTML='';$s('summary').innerHTML='';$s('areas').innerHTML='';$s('export').disabled=true;
   }
-  global.KJASeguimiento={load,canLeave,reset,openReport:type=>downloads?.open(type)};
+  global.KJASeguimiento={load,canLeave,reset,openReport:(type,spec)=>downloads?.open(type,spec)};
 })(window);

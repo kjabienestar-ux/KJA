@@ -28,20 +28,6 @@ test('Reportes refleja permisos de Dirección y abre el formato elegido', () => 
   assert.equal(w.document.querySelector('[data-report="utp"]').closest('article').hidden,false);
   w.close();
 });
-test('UTP cruza institución, sede universitaria, estado activo y horario vigente', async () => {
-  const w = setup();
-  const base = {activo:true, horario_vigente:{1:{mod:'presencial'}}};
-  const personas = [base, {...base, activo:false}, {...base, horario_vigente:{1:{mod:'virtual'}}}, base, base].map((p,i)=>({...p,id:i+1}));
-  const names = ['UTP - Lima Centro','UTP Lima Centro','UTP Lima Centro','UTP Lima Norte','Otra Lima Centro'];
-  w.db = {rpc:async name => ({data:{ok:true, personas:name==='dash_admin_equipo'?personas:names.map((institucion,i)=>({id:i+1,institucion}))}})};
-  w.KJAAttendanceReport = {period:(from,to)=>({from,to})};
-  let selected;
-  w.collectAttendanceReport = async people => {selected = people.map(p=>p.id); throw Error('Prueba de selección');};
-  w.document.querySelector('[data-report="utp"]').click();
-  await w.document.querySelector('#reports-period form').onsubmit({preventDefault(){}});
-  assert.deepEqual([...selected],[1]);
-  w.close();
-});
 test('las seis vistas previas son ficticias y permiten explorar hojas sin consultar datos', () => {
   const w = setup();
   let closed;
@@ -77,61 +63,124 @@ test('las seis vistas previas son ficticias y permiten explorar hojas sin consul
   assert.equal(w.document.getElementById('reports-preview').open,false);
   w.close();
 });
-test('asistencia y evidencias permite elegir personas, período y PDF desde Reportes', async () => {
+// Los reportes del catálogo entregan su lógica al modal de Seguimiento: se captura la configuración que envían.
+function captured(w, type) {
+  let opened;
+  w.KJASeguimiento = {openReport:(t, spec) => { opened = {type:t, spec}; return true; }};
+  w.document.querySelector('[data-report="' + type + '"]').click();
+  return opened;
+}
+const run = (spec, extra = {}) => spec.run({from:'2026-11-01', to:'2026-11-20', format:'xlsx', people:[], progress(){}, isCurrent:() => true, ...extra});
+
+test('UTP cruza institución, sede universitaria, estado activo y horario vigente', async () => {
+  const w = setup();
+  const base = {activo:true, horario_vigente:{1:{mod:'presencial'}}};
+  const personas = [base, {...base, activo:false}, {...base, horario_vigente:{1:{mod:'virtual'}}}, base, base].map((p,i)=>({...p,id:i+1}));
+  const names = ['UTP - Lima Centro','UTP Lima Centro','UTP Lima Centro','UTP Lima Norte','Otra Lima Centro'];
+  w.db = {rpc:async name => ({data:{ok:true, personas:name==='dash_admin_equipo'?personas:names.map((institucion,i)=>({id:i+1,institucion}))}})};
+  w.KJAAttendanceReport = {period:(from,to)=>({from,to})};
+  let selected;
+  w.collectAttendanceReport = async people => {selected = people.map(p=>p.id); throw Error('Prueba de selección');};
+  const {type, spec} = captured(w, 'utp');
+  assert.equal(type, 'utp');
+  assert.equal(spec.title, 'UTP Lima Centro · presencial');
+  assert.equal(spec.maxDays, undefined, 'UTP conserva su período libre');
+  await assert.rejects(run(spec), /Prueba de selección/);
+  assert.deepEqual([...selected],[1]);
+  w.APP.access.rol = 'lider';
+  assert.equal(spec.allowed(), true, 'Líder también descarga UTP');
+  w.close();
+});
+test('asistencia y evidencias pide colaboradores y permite PDF en el modal', async () => {
   const w = setup();
   w.db = {rpc:async () => ({data:{ok:true, personas:[{id:1,nombre:'Persona ficticia',area:'Marketing'}]}})};
   w.KJAAttendanceReport = {period:(from,to)=>({from,to})};
   w.KJAFacebookPDF = {load:async()=>{}};
   let saved, queried;
-  w.collectAttendanceReport = async (people,range,progress,options) => {
-    queried={people,range,options};
-    return {reports:[{totals:{faltas:0}}]};
-  };
+  w.collectAttendanceReport = async (people,range,progress,options) => { queried={people,range,options}; return {reports:[{totals:{faltas:0}}]}; };
   w.buildFocusedAttendancePdf = () => ({save:name=>{saved=name;}});
-  w.document.querySelector('[data-report="individual"]').click();
-  await new Promise(resolve=>setTimeout(resolve,0));
-  const form=w.document.querySelector('#reports-period form');
-  form.elements.from.value='2026-11-01';
-  form.elements.to.value='2026-11-20';
-  form.elements.people.options[0].selected=true;
-  form.elements.format.value='pdf';
-  await form.onsubmit({preventDefault(){}});
+  const {spec} = captured(w, 'individual');
+  assert.deepEqual([...spec.formats], ['xlsx','pdf']);
+  const people = await spec.people();
+  assert.equal(people[0].nombre, 'Persona ficticia');
+  const result = await run(spec, {format:'pdf', people});
   assert.equal(queried.people[0].id,1);
   assert.equal(queried.range.to,'2026-11-20');
   assert.equal(queried.options.signFiles,true);
   assert.match(saved,/2026-11-01_2026-11-20.pdf$/);
+  assert.equal(result.saved, true);
+  assert.equal(result.detail, '1 colaborador');
+  await assert.rejects(run(spec, {people:[]}), /Selecciona al menos un colaborador/);
   assert.equal(w.APP.adminSection,'reportes');
   w.close();
 });
-test('Facebook descarga Excel y PDF del período elegido sin navegar',async()=>{
-  const w=setup();
-  w.URL.createObjectURL=()=> 'blob:test';
-  w.URL.revokeObjectURL=()=>{};
-  const downloads=[];
-  w.HTMLAnchorElement.prototype.click=function(){downloads.push(this.download);};
-  const calls=[];
-  w.db={rpc:async(name,args)=>{
-    calls.push({name,args});
-    return {data:{filas:[{area:'Marketing',fecha:'2026-11-10'}]}};
-  }};
-  w.KJAAttendanceReport={period:(from,to)=>({from,to})};
-  w.KJAFacebookReport={days:()=>{},matrix:(rows,from,to)=>[{area:rows[0].area,from,to}]};
-  w.KJAFacebookExcel={build:(groups,meta)=>{assert.equal(meta.desde,'2026-11-10');return new Uint8Array([1]);}};
-  w.KJAFacebookPDF={load:async()=>{},build:()=>new Uint8Array([2])};
-  w.document.querySelector('[data-report="facebook"]').click();
-  const form=w.document.querySelector('#reports-period form');
-  form.elements.from.value='2026-11-10';
-  form.elements.to.value='2026-11-15';
-  for(const format of ['xlsx','pdf']){
-    form.elements.format.value=format;
-    await form.onsubmit({preventDefault(){}});
-  }
+test('Facebook prepara Excel y PDF del período con tope de 93 días', async () => {
+  const w = setup();
+  const calls = [];
+  w.db = {rpc:async (name,args) => { calls.push({name,args}); return {data:{filas:[{area:'Marketing',fecha:'2026-11-10'}]}}; }};
+  w.KJAAttendanceReport = {period:(from,to)=>({from,to})};
+  w.KJAFacebookReport = {days:()=>{}, matrix:(rows,from,to)=>[{area:rows[0].area,from,to}]};
+  w.KJAFacebookExcel = {build:(groups,meta)=>{assert.equal(meta.desde,'2026-11-10');return new Uint8Array([1]);}};
+  w.KJAFacebookPDF = {load:async()=>{}, build:()=>new Uint8Array([2])};
+  const {spec} = captured(w, 'facebook');
+  assert.equal(spec.maxDays, 93);
+  const names = [];
+  for (const format of ['xlsx','pdf']) names.push((await run(spec, {from:'2026-11-10', to:'2026-11-15', format})).name);
   assert.equal(calls.length,2);
   assert.equal(calls[0].name,'dash_reporte_facebook');
   assert.equal(calls[0].args.p_hasta,'2026-11-15');
-  assert.deepEqual(downloads,['KJA_facebook_2026-11-10_2026-11-15.xlsx','KJA_facebook_2026-11-10_2026-11-15.pdf']);
-  assert.equal(w.APP.adminSection,'reportes');
-  assert.equal(w.document.querySelectorAll('.report-file-icon').length,0);
+  assert.deepEqual(names,['KJA_facebook_2026-11-10_2026-11-15.xlsx','KJA_facebook_2026-11-10_2026-11-15.pdf']);
+  assert.equal(w.document.getElementById('reports-period'), null, 'ya no existe el diálogo Desde/Hasta');
   assert.ok(w.document.querySelector('[data-preview] svg'));
+  w.APP.access.rol = 'lider';
+  assert.equal(spec.allowed(), false, 'Facebook sigue reservado a Dirección');
   w.close();
+});
+test('todos los reportes usan el calendario del modal: Asistencia y evidencias de punta a punta', async () => {
+  const w = setup();
+  w.TextEncoder = TextEncoder;
+  w.URL.createObjectURL = () => 'blob:test';
+  w.URL.revokeObjectURL = () => {};
+  w.HTMLAnchorElement.prototype.click = () => {};
+  w.eval(read('assets/js/seguimiento-excel.js'));
+  const api = w.KJASeguimientoExcel.mount(w.document.body, () => ({date:'2026-11-30', today:'2026-11-30', owner:'a', allowed:false, active:true}), async () => ({}));
+  w.KJASeguimiento = {openReport:(type, spec) => api.open(type, spec)};
+  w.db = {rpc:async () => ({data:{ok:true, personas:[{id:1,nombre:'Persona ficticia',area:'Marketing'},{id:2,nombre:'Otra persona',area:'Clínica'}]}})};
+  w.KJAAttendanceReport = {period:(from,to)=>({from,to})};
+  w.KJAFacebookPDF = {load:async()=>{}};
+  let asked;
+  w.collectAttendanceReport = async (people, range) => { asked = {ids:people.map(p => p.id), range}; return {reports:[{totals:{faltas:0}}]}; };
+  w.buildFocusedAttendancePdf = () => ({save:()=>{}});
+  w.document.querySelector('[data-report="individual"]').click();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  const $ = id => w.document.getElementById(id), box = w.document.getElementById('seg-download-dialog');
+  assert.equal(box.dataset.stage, 'config');
+  assert.equal($('seg-download-title').textContent, 'Asistencia y evidencias');
+  assert.equal(box.querySelectorAll('[data-period]').length, 3, 'Un día, Una semana y Fechas exactas');
+  assert.equal($('seg-download-format').hidden, false);
+  assert.equal($('seg-download-people').hidden, false);
+  assert.equal($('seg-x-people').options.length, 2);
+  assert.equal($('seg-x-download').disabled, true, 'sin colaboradores no descarga');
+  $('seg-x-people').options[1].selected = true;
+  $('seg-x-people').dispatchEvent(new w.Event('change'));
+  assert.equal($('seg-x-people-status').textContent, '1 seleccionados');
+  box.querySelector('[data-format="pdf"]').click();
+  assert.match($('seg-x-download').textContent, /Descargar PDF/);
+  box.querySelector('[data-period="range"]').click();
+  $('seg-x-from').value = '2026-08-01'; $('seg-x-to').value = '2026-11-20';
+  $('seg-x-to').dispatchEvent(new w.Event('change'));
+  assert.equal($('seg-download-validation').hidden, true, 'más de 93 días sigue permitido en este reporte');
+  $('seg-x-download').click();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.deepEqual(asked.ids, [2]);
+  assert.deepEqual({...asked.range}, {from:'2026-08-01', to:'2026-11-20'});
+  assert.equal(box.dataset.stage, 'success');
+  assert.equal($('seg-download-filename').textContent, 'KJA_Asistencia_evidencias_2026-08-01_2026-11-20.pdf');
+  assert.match($('seg-download-filedetail').textContent, /PDF · 1 colaborador/);
+  w.close();
+});
+test('la sección Reportes tiene su propio scroll dentro de Gestión', () => {
+  // #view-gestion es fijo con overflow oculto: sin esta regla, las tarjetas que no caben quedan inaccesibles.
+  const css = read('assets/css/paginas/dashboard-reportes.css');
+  assert.match(css, /#portal\.admin-wide #view-gestion > #admin-reportes-section \{[^}]*min-height: 0;[^}]*overflow-y: auto;/);
 });

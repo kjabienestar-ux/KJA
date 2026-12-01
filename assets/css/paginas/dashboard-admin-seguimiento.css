@@ -49,6 +49,24 @@
 #seg-download-dialog .seg-d-scope>div{min-width:0;flex:1}
 #seg-download-dialog .seg-d-scope svg{width:16px;height:16px;margin-top:1px;color:var(--kja-action-secondary, #8b6c51)}
 #seg-download-dialog .seg-d-scope b{font-weight:500;color:var(--kja-text-primary, #51483f);display:block;font-size:11px;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Cumplimiento de entregables: filtros en lugar del alcance fijo, con la misma línea divisoria y tipografía. */
+#seg-download-dialog .seg-d-deliverables{display:flex;align-items:flex-start;gap:10px;border-top:1px solid var(--kja-divider-subtle);padding-top:10px;margin-top:12px;color:var(--kja-text-secondary);font-size:10px;line-height:1.5}
+#seg-download-dialog .seg-d-deliverables>span svg{width:16px;height:16px;margin-top:21px;color:var(--kja-action-secondary)}
+#seg-download-dialog .seg-d-deliverables>div{flex:1;min-width:0;display:grid;gap:8px}
+#seg-download-dialog .seg-d-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#seg-download-dialog .seg-d-fields label{display:grid;gap:4px;font-size:11px;font-weight:500;color:var(--kja-text-primary)}
+#seg-download-dialog .seg-d-fields :is(select,input){width:100%;min-height:36px;border:1px solid var(--kja-field-border);border-radius:var(--kja-radius-control);background:var(--kja-surface-opaque);color:var(--kja-text-primary);padding:7px 10px}
+#seg-download-dialog .seg-d-check{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--kja-text-primary)}
+#seg-download-dialog .seg-d-check input{width:15px;height:15px;margin:0;accent-color:var(--kja-action-primary)}
+/* Reportes del catálogo: selección de colaboradores y formato Excel/PDF con el mismo control segmentado del período. */
+#seg-download-dialog .seg-d-people{display:grid;gap:6px;border-top:1px solid var(--kja-divider-subtle);padding-top:10px;margin-top:12px}
+#seg-download-dialog .seg-d-people-head{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:500;color:var(--kja-text-primary)}
+#seg-download-dialog .seg-d-link{border:0;background:transparent;padding:2px 0;color:var(--kja-action-primary);font-size:11px;font-weight:500}
+#seg-download-dialog #seg-x-people{width:100%;border:1px solid var(--kja-field-border);border-radius:var(--kja-radius-control);background:var(--kja-surface-opaque);color:var(--kja-text-primary);padding:4px}
+#seg-download-dialog #seg-x-people-status{font-size:10px;color:var(--kja-text-secondary)}
+#seg-download-dialog .seg-d-format{display:flex;align-items:center;gap:12px;margin-top:12px}
+#seg-download-dialog .seg-d-format>span{font-size:11px;font-weight:500;color:var(--kja-text-primary)}
+#seg-download-dialog .seg-d-format .seg-d-periods{flex:1;margin:0}
 #seg-download-dialog .seg-d-alert{font-size:11px;line-height:1.6;background:var(--kja-status-error-bg, #f5e6df);color:var(--kja-status-error-text, #893e29);border:1px solid var(--kja-surface-border, #d9b9a7);border-radius:8px;padding:10px 12px;margin-top:10px}
 #seg-download-dialog .kja-date-embedded{position:static;inset:auto;width:100%;margin:0;padding:10px 12px;gap:6px;border:1px solid var(--kja-surface-border, #d6c8b9);border-radius:12px;background:var(--kja-surface-opaque, #fcfaf7);box-shadow:none;animation:none}
 #seg-download-dialog .kja-date-embedded .kja-date-title{font:600 12px Inter,system-ui,sans-serif;color:var(--kja-text-primary, #51483f);letter-spacing:0}

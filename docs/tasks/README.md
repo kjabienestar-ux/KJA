@@ -1,5 +1,6 @@
 # Tareas de KJA
 
+- [KJA-053 — Reporte Cumplimiento de entregables](KJA-053.md).
 - [KJA-052 — Reportes de Administración](KJA-052.md).
 
 - [KJA-050 — Cierre de fluidez y entrega](KJA-050.md).

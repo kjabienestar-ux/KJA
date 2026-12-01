@@ -43,6 +43,25 @@
       rows:[[people[0], badge('Incompleta', 'error'), 'Salida sin registrar', '07:58', '—'], [people[2], badge('Sin entrada', 'error'), 'Entrada sin registrar', '—', '—']],
       caption:'Incluye únicamente jornadas en rojo. Al elegir varias fechas, agrega la fecha y agrupa los casos de cada colaborador.'
     }],
+    entregables: [{
+      label:'Por área',
+      title:'Entrada, RPE, Facebook y salida por área',
+      headers:['Área', 'Entrada', 'RPE', 'Facebook', 'Salida', 'Total'],
+      rows:[['Marketing', badge('100 %', 'success'), badge('92 %', 'success'), badge('88 %', 'warning'), badge('96 %', 'success'), badge('94 %', 'success')], ['Clínica', badge('95 %', 'success'), badge('80 %', 'warning'), badge('75 %', 'warning'), badge('90 %', 'success'), badge('85 %', 'warning')], ['Ingeniería', badge('90 %', 'success'), badge('60 %', 'error'), badge('55 %', 'error'), badge('70 %', 'warning'), badge('69 %', 'error')]],
+      caption:'Porcentaje cumplido de cada entregable, ordenado de menor a mayor. Incluye tardanzas, pendientes y una fila de total.'
+    }, {
+      label:'Por colaborador',
+      title:'Quién cumple cada entregable',
+      headers:['Colaborador', 'Entrada', 'RPE', 'Facebook', 'Salida', 'Último pendiente'],
+      rows:[[people[0] + '<small>Marketing</small>', badge('100 %', 'success'), badge('100 %', 'success'), badge('90 %', 'success'), badge('100 %', 'success'), '—'], [people[2] + '<small>Ingeniería</small>', badge('80 %', 'warning'), badge('50 %', 'error'), badge('40 %', 'error'), badge('75 %', 'warning'), '27/11 · RPE, Facebook']],
+      caption:'Agrupado por área, de menor a mayor cumplimiento. Muestra días evaluados, tardanzas, pendientes y el último día con faltantes.'
+    }, {
+      label:'Detalle',
+      title:'Cada día, entregable por entregable',
+      headers:['Fecha', 'Colaborador', 'Entrada', 'RPE', 'Facebook', 'Salida'],
+      rows:[['Lun 02', people[0], badge('Puntual · 07:58', 'success'), badge('Entregado', 'success'), badge('Cumplido', 'success'), badge('Registrada · 13:02', 'success')], ['Lun 02', people[1], badge('Tardanza · 08:14', 'warning'), badge('Entregado', 'success'), badge('Pendiente', 'error'), badge('Registrada · 13:05', 'success')], ['Lun 02', people[2], badge('Sin entrada', 'error'), badge('Pendiente', 'error'), badge('En plazo'), '—']],
+      caption:'Una fila por colaborador y día. Puede acotarse a los días con pendientes. Lo de hoy figura en plazo y no se cuenta como incumplido.'
+    }],
     faltas: common.map((sheet, index) => index === 0 ? {...sheet, rows:summary.rows.filter((row, i) => i !== 1)} : {...sheet, rows:sheet.rows.filter((row, i) => i !== 1)}),
     utp: common,
     individual: [...common, {
