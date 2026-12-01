@@ -1,5 +1,7 @@
 # Tareas de KJA
 
+- [KJA-052 — Reportes de Administración](KJA-052.md).
+
 - [KJA-050 — Cierre de fluidez y entrega](KJA-050.md).
 - [KJA-051 — Sistema de diseño, HECHO local (etapa E cerrada)](KJA-051.md).
 

@@ -411,7 +411,7 @@
     const owner=sessionKey();
     if(!isDirection()||!APP.access?.acceso_panel)throw Error('Solo Dirección puede descargar el CSV.');
     let daily;
-    if(date===S.date){
+    if(date===S.date&&APP.adminSection==='seguimiento'){
       if(!current()||S.loading||S.snapshot.partial)throw Error('Los datos del día están incompletos. Actualiza Seguimiento antes de descargar.');
       daily=S.snapshot.rows.filter(r=>S.snapshot.exportIds.has(String(r.colaborador_id)));
     }else{
@@ -489,7 +489,22 @@
     }
   }
   mount();
-  downloads=global.KJASeguimientoExcel?.mount(root,()=>({date:S.date,today:isoLima(),area:S.area,areaLabel:$s('area').selectedOptions[0]?.textContent||'',query:S.query,owner:sessionKey(),allowed:isDirection()&&!!APP.access?.acceso_panel,active:APP.view==='gestion'&&APP.adminSection==='seguimiento'&&!root.hidden}),read,{csv:exportDay,pending:pendingDay});
+  function downloadContext() {
+    const catalog = APP.adminSection === 'reportes';
+    const today = isoLima();
+    return {
+      date: catalog ? today : S.date,
+      formats: catalog ? ['xlsx', 'pending'] : null,
+      today,
+      area: catalog ? '' : S.area,
+      areaLabel: catalog ? '' : $s('area').selectedOptions[0]?.textContent || '',
+      query: catalog ? '' : S.query,
+      owner: sessionKey(),
+      allowed: isDirection() && !!APP.access?.acceso_panel,
+      active: APP.view === 'gestion' && (catalog || (APP.adminSection === 'seguimiento' && !root.hidden))
+    };
+  }
+  downloads=global.KJASeguimientoExcel?.mount(root,downloadContext,read,{csv:exportDay,pending:pendingDay});
   root.addEventListener('click',event=>{void handle(event).catch(()=>message('No se pudo completar la acción. Actualiza e inténtalo nuevamente.','error'))});
   $s('search').addEventListener('input',()=>{
     if((S.person||S.busy)&&!canLeave()){$s('search').value=S.query;return}
@@ -531,5 +546,5 @@
     signedCache.clear();requests.clear();currentLoad=null;
     $s('workspace').innerHTML='';$s('summary').innerHTML='';$s('areas').innerHTML='';$s('export').disabled=true;
   }
-  global.KJASeguimiento={load,canLeave,reset};
+  global.KJASeguimiento={load,canLeave,reset,openReport:type=>downloads?.open(type)};
 })(window);
