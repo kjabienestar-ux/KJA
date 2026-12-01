@@ -138,7 +138,7 @@ test('pendientes: opción propia con rango, filtros de área y nombre, vacío y 
   w.URL.createObjectURL=b=>{blobs.push(b);return 'blob:test'};w.URL.revokeObjectURL=()=>{};w.HTMLAnchorElement.prototype.click=()=>{};
   const controller=api.mount(w.document.getElementById('root'),()=>ctx,async()=>{throw Error('no debe leer marcaciones')},{pending:async d=>{asked.push(d);if(mode==='fail')throw Error('No se pudo consultar el día '+d+'.');if(mode==='empty')return [];return [{colaborador_id:1,colaborador:'José',area_id:2,area:'Psicología',estado:'Sin entrada',codigo:'sin_entrada',pendientes:['Entrada sin registrar']},{colaborador_id:2,colaborador:'Otra',area_id:1,area:'Marketing',estado:'Incompleta',codigo:'incompleta',pendientes:['RPE']}]}});
   const box=w.document.querySelector('dialog'),click=s=>w.document.querySelector(s).click(),tick=()=>new Promise(r=>setTimeout(r,10));
-  controller.open();assert.equal(box.querySelectorAll('.seg-d-option').length,3);
+  controller.open();assert.equal([...box.querySelectorAll('.seg-d-option')].filter(o=>!o.hidden).length,3);
   click('[data-download="pending"]');assert.equal(w.document.getElementById('seg-download-title').textContent,'Pendientes en Excel');
   assert.equal(w.document.getElementById('seg-download-period').hidden,false);assert.match(w.document.getElementById('seg-x-download').textContent,/Descargar Excel/);
   click('[data-period="range"]');const from=w.document.getElementById('seg-x-from'),to=w.document.getElementById('seg-x-to');
