@@ -1,5 +1,7 @@
 # KJA — contexto vigente
 
+[KJA-054](tasks/KJA-054.md) · REVISAR. Contactos personales retirados de las páginas y scripts del sitio en `codex/retirar-numero-personal`. 54 pruebas aprobadas. Pendiente de integración y verificación en producción.
+
 [KJA-053](tasks/KJA-053.md) · REVISAR. Reporte «Cumplimiento de entregables» (entrada, RPE, Facebook y salida; tres hojas; solo Dirección) y todos los reportes con el calendario del modal de Marcaciones; rama local `reporte-entregables` sin push; pendiente de prueba con sesión de Dirección.
 
 [KJA-052](tasks/KJA-052.md) · REVISAR. Reportes en feat/pierokja, solo Excel/PDF, objetivos breves y ejemplos ficticios en modal con pestañas. Configuración por período y descarga directa, previsualización mediante ojo; pruebas aprobadas y revisión Edge de escritorio. [PR #199](https://github.com/kjabienestar-ux/KJA/pull/199) listo para master: 79 pruebas y Vercel SUCCESS; requiere aprobación de revisor. Cuenta sin admin y auto merge deshabilitado. Fusión y ensayo autenticado pendientes.
