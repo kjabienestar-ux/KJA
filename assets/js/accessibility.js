@@ -16,8 +16,7 @@
             labelText: 'Hablar por WhatsApp'
         }
     };
-    // Una página puede redirigir el WhatsApp a otro contacto (p. ej. el panel admin
-    // lo apunta a Yeiser, el administrador). Se define window.KJA_WHATSAPP_OVERRIDE antes de este script.
+    // Cada página puede personalizar el widget mediante window.KJA_WHATSAPP_OVERRIDE.
     if (window.KJA_WHATSAPP_OVERRIDE) Object.assign(CONFIG.whatsapp, window.KJA_WHATSAPP_OVERRIDE);
 
     // ============================================================

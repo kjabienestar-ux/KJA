@@ -1306,7 +1306,7 @@
         '',
         '¿Podrían confirmarme la disponibilidad? Gracias.'
       ].join('\n');
-      waBtn.href = `https://wa.me/51922996170?text=${encodeURIComponent(msg)}`;
+      waBtn.href = `https://wa.me/51988918238?text=${encodeURIComponent(msg)}`;
     }
 
     adjustViewportHeight(4);
