@@ -9,6 +9,7 @@
   const badge = (text, tone = 'neutral') => '<span class="preview-state preview-state-' + tone + '">' + text + '</span>';
   const table = (headers, rows) => '<div class="preview-table-wrap"><table><thead><tr>' + headers.map(text => '<th scope="col">' + text + '</th>').join('') + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map((cell, index) => (index ? '<td>' : '<th scope="row">') + cell + (index ? '</td>' : '</th>')).join('') + '</tr>').join('') + '</tbody></table></div>';
   const people = [person('Alex Torres'), person('Sam Rivera'), person('Dani Flores')];
+  const facebookPeople = ['Marketing', 'Clínica'].map((area, i) => '<span class="preview-identity">' + people[i] + '<small>' + area + '</small></span>');
   const summary = {
     title: 'Resumen de asistencia',
     headers: ['Colaborador', 'Puntuales', 'Tardanzas', 'Justificados', 'Faltas'],
@@ -79,14 +80,14 @@
     }, {
       label:'Por persona',
       title:'Resultados de cada colaborador',
-      headers:['Colaborador', 'Área', 'Cumplidas', 'Pendientes', 'Cumplimiento'],
-      rows:[[people[0], 'Marketing', '4', '1', badge('80 %', 'success')], [people[1], 'Clínica', '3', '2', badge('60 %', 'warning')]],
+      headers:['Colaborador / Área', 'Con evidencia', 'Sin evidencia', 'Cumplimiento'],
+      rows:[[facebookPeople[0], '4', '1', badge('80 %', 'success')], [facebookPeople[1], '3', '2', badge('60 %', 'warning')]],
       caption:'Permite comparar resultados individuales dentro del período seleccionado.'
     }, {
       label:'Revisión diaria',
       title:'Comparticiones por fecha',
-      headers:['Colaborador', 'Lun 02', 'Mar 03', 'Mié 04'],
-      rows:[[people[0], badge('Sí', 'success'), badge('No', 'error'), badge('Sí', 'success')], [people[1], badge('Sí', 'success'), badge('Sí', 'success'), badge('No aplica')]],
+      headers:['Colaborador / Área', 'Lun 02', 'Mar 03', 'Mié 04'],
+      rows:[[facebookPeople[0], badge('Sí', 'success'), badge('No', 'error'), badge('Sí', 'success')], [facebookPeople[1], badge('Sí', 'success'), badge('Sí', 'success'), badge('No aplica')]],
       caption:'La matriz diaria distingue cumplimiento, pendientes y fechas sin evaluación.'
     }]
   };

@@ -849,7 +849,13 @@
     const button=get('fb-report-export');button.disabled=true;closePopovers();
     try{
       const currentArea=get('fb-report-area')?.value||'';
-      const bytes=globalThis.KJAFacebookExcel.build(exportGroups(),{...data,area:currentArea,view:currentViewMode,search:currentViewMode==='person'?(get('fb-report-search')?.value||''):'',provisional:provisional()});
+      const perPerson=currentViewMode==='person';
+      const bytes=globalThis.KJAFacebookExcel.build(exportGroups(),{
+        ...data,area:currentArea,view:currentViewMode,
+        search:perPerson?(get('fb-report-search')?.value||''):'',
+        personFilter:perPerson&&personFilter!=='all'?PERSON_FILTERS.find(([key])=>key===personFilter)?.[1]:'',
+        provisional:provisional()
+      });
       const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),link=document.createElement('a');
       link.href=url;link.download=`facebook_${data.desde}_${data.hasta}.xlsx`;
       document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -869,7 +875,7 @@
       const bytes=globalThis.KJAFacebookPDF.build(groups,meta);
       const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),link=document.createElement('a');
       link.href=url;link.download=`facebook_detalle_${snapshot.desde}_${snapshot.hasta}.pdf`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-      get('fb-report-status').dataset.error='false';get('fb-report-status').textContent='PDF preparado: detalle de todas las áreas y ranking final.';
+      get('fb-report-status').dataset.error='false';get('fb-report-status').textContent='PDF preparado. Incluye el resumen por área y el detalle por persona y fecha.';
     }catch(error){if(token===request){get('fb-report-status').dataset.error='true';get('fb-report-status').textContent='No se pudo preparar el PDF. Vuelve a intentarlo.';}}
     finally{
       pdfBusy=false;button.disabled=!data?.filas.length;

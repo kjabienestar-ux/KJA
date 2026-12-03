@@ -1,533 +1,192 @@
-/* Diseño del libro: estética ejecutiva profesional (estilo Transmedina),
-   con tarjetas KPI de resumen, cabecera oscura (#1A1A1A), cuadrícula visible,
-   bordes delgados y hojas dedicadas: "Por Área", "Por Persona" y "Matriz Diaria". */
+/* Presentación de los reportes Facebook en el generador OOXML del portal. */
 (function(root){
   'use strict';
   const x=v=>String(v??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&apos;');
   const col=n=>{let s='';for(;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s;};
-  const cell=(r,v,s=0,f)=>{
-    const isNum=typeof v==='number'&&Number.isFinite(v);
-    return `<c r="${r}" s="${s}"${isNum?'':' t="inlineStr"'}>${f?`<f>${x(f)}</f>`:''}${isNum?`<v>${v}</v>`:`<is><t xml:space="preserve">${x(v)}</t></is>`}</c>`;
+  const serial=date=>Date.parse(date+'T00:00:00Z')/86400000+25569;
+  const plainDate=date=>date.split('-').reverse().join('/');
+  const updatedFormat=new Intl.DateTimeFormat('es-PE',{timeZone:'America/Lima',dateStyle:'short',timeStyle:'short'});
+  const rate=(yes,no)=>yes+no?yes/(yes+no):'—';
+  const rateFormula=(yes,no)=>`IF(${yes}+${no}=0,"—",${yes}/(${yes}+${no}))`;
+  const countFormula=(range,value)=>`COUNTIF(${range},"${value}")`;
+  const peopleLabel=n=>`${n} ${n===1?'colaborador':'colaboradores'}`;
+  const count=(cells,value)=>cells.filter(c=>c.value===value).length;
+  const status=(yes,no)=>{
+    const pct=rate(yes,no);
+    return pct==='—'?'Sin evaluar':pct>=.8?'Excelente':pct>=.5?'Regular':'Bajo';
   };
+  const statusFormula=(values,pct)=>`IF(${values}=0,"Sin evaluar",IF(${pct}>=0.8,"Excelente",IF(${pct}>=0.5,"Regular","Bajo")))`;
 
-  const fontXml=(size,color,bold=false,italic=false)=>`<font>${bold?'<b/>':''}${italic?'<i/>':''}<sz val="${size}"/><color rgb="FF${color}"/><name val="Calibri"/></font>`;
-  const fillXml=color=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${color}"/><bgColor indexed="64"/></patternFill></fill>`;
+  const ink='36241E',muted='654E43',accent='803828',cream='F8F1E9',line='E4D7CD';
+  const green='1D6042',greenBg='E8F3EB',red='902D32',redBg='FAEBE8',amber='754A22',amberBg='FDEDD0';
+  const font=(size,color,bold=false)=>`<font>${bold?'<b/>':''}<sz val="${size}"/><color rgb="FF${color}"/><name val="Calibri"/></font>`;
+  const fill=color=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${color}"/><bgColor indexed="64"/></patternFill></fill>`;
+  const fonts=[font(11,ink),font(21,'FFFFFF',true),font(10,muted),font(10,'FFFFFF',true),font(11,ink,true),font(10,green,true),font(10,red,true),font(18,ink,true),font(18,green,true),font(18,red,true),font(10,amber,true)];
+  const fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>',...['FFFFFF','FCF9F5',accent,cream,greenBg,redBg,amberBg,'543329'].map(fill)];
+  const borders=['<border><left/><right/><top/><bottom/><diagonal/></border>',`<border><left/><right/><top/><bottom style="thin"><color rgb="FF${line}"/></bottom><diagonal/></border>`];
+  const formats=[[164,'0.0%'],[165,'[$-es-PE]ddd dd mmm']];
+  // font, fill, border, number format, alignment, indent
+  const specs={
+    plain:[0,0,0], identity:[0,2,1,0,'left',1], identityAlt:[0,3,1,0,'left',1], name:[4,2,1], nameAlt:[4,3,1],
+    number:[0,2,1,0,'center'], numberAlt:[0,3,1,0,'center'], pct:[4,2,1,164,'center'], pctAlt:[4,3,1,164,'center'],
+    excluded:[2,2,1,0,'center'], excludedAlt:[2,3,1,0,'center'], yes:[5,6,1,0,'center'], no:[6,7,1,0,'center'],
+    banner:[1,9,0,0,'left',1], context:[4,5,0,0,'left',1], note:[2,0,0,0,'left',1], warning:[10,8,0,0,'left',1],
+    head:[3,4,0,0,'center'], headLeft:[3,4,0,0,'left',1], dateHead:[3,4,0,165,'center'],
+    kpi:[2,5,0,0,'center'], kpiNumber:[7,5,0,0,'center'], kpiPct:[7,5,0,164,'center'],
+    kpiYes:[8,6,0,0,'center'], kpiNo:[9,7,0,0,'center'], kpiYesLabel:[5,6,0,0,'center'], kpiNoLabel:[6,7,0,0,'center'],
+    total:[4,5,1,0,'center'], totalLeft:[4,5,1,0,'left',1], totalPct:[4,5,1,164,'center']
+  };
+  const styleIds=Object.fromEntries(Object.keys(specs).map((name,i)=>[name,i]));
+  const signals=[[green,greenBg],[red,redBg],[amber,amberBg]];
+  const styles=`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="${formats.length}">${formats.map(([id,code])=>`<numFmt numFmtId="${id}" formatCode="${code}"/>`).join('')}</numFmts><fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${styleIds.totalPct+1}">${Object.values(specs).map(([f,b,br,n=0,align='left',indent=0])=>`<xf numFmtId="${n}" fontId="${f}" fillId="${b}" borderId="${br}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="${align}" vertical="center" wrapText="1"${indent?` indent="${indent}"`:''}/></xf>`).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="${signals.length}">${signals.map(([color,bg])=>`<dxf><font><b/><color rgb="FF${color}"/></font><fill><patternFill patternType="solid"><fgColor rgb="FF${bg}"/><bgColor rgb="FF${bg}"/></patternFill></fill></dxf>`).join('')}</dxfs></styleSheet>`;
 
-  // 15 Fuentes
-  const fonts=[
-    fontXml(10,'1F2937'),              // 0: Regular
-    fontXml(13,'111827',true),         // 1: Título bold
-    fontXml(9,'6B7280',false,true),    // 2: Subtítulo/filtro italic
-    fontXml(10,'FFFFFF',true),         // 3: Encabezado tabla blanco
-    fontXml(9,'475569',true),          // 4: KPI etiqueta
-    fontXml(14,'111827',true),         // 5: KPI valor oscuro
-    fontXml(14,'0F5132',true),         // 6: KPI valor verde
-    fontXml(14,'842029',true),         // 7: KPI valor rojo
-    fontXml(14,'084298',true),         // 8: KPI valor azul
-    fontXml(10,'0F5132',true),         // 9: Verde bold
-    fontXml(10,'842029',true),         // 10: Rojo bold
-    fontXml(10,'111827',true),         // 11: Oscuro bold
-    fontXml(10,'FFFFFF',true),         // 12: Resumen pie blanco bold
-    fontXml(9,'6B7280'),               // 13: Texto atenuado
-    fontXml(9,'6B7280')                // 14: Fecha exportación
-  ];
-
-  // 10 Rellenos
-  const fills=[
-    '<fill><patternFill patternType="none"/></fill>',
-    '<fill><patternFill patternType="gray125"/></fill>',
-    fillXml('1A1A1A'), // 2: Cabecera oscura
-    fillXml('F8F9FA'), // 3: Zebra gris claro
-    fillXml('E6F4EA'), // 4: Verde suave
-    fillXml('FCE8E6'), // 5: Rojo suave
-    fillXml('E8F0FE'), // 6: Azul suave
-    fillXml('FFFFFF'), // 7: Blanco
-    fillXml('F1F5F9'), // 8: KPI encabezado
-    fillXml('FEF3C7')  // 9: Ámbar suave
-  ];
-
-  // 5 Bordes
-  const borders=[
-    '<border><left/><right/><top/><bottom/><diagonal/></border>',
-    '<border><left style="thin"><color rgb="FFD1D5DB"/></left><right style="thin"><color rgb="FFD1D5DB"/></right><top style="thin"><color rgb="FFD1D5DB"/></top><bottom style="thin"><color rgb="FFD1D5DB"/></bottom><diagonal/></border>',
-    '<border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border>',
-    '<border><left style="thin"><color rgb="FF374151"/></left><right style="thin"><color rgb="FF374151"/></right><top style="thin"><color rgb="FF374151"/></top><bottom style="thin"><color rgb="FF374151"/></bottom><diagonal/></border>',
-    '<border><left style="thin"><color rgb="FF374151"/></left><right style="thin"><color rgb="FF374151"/></right><top style="thin"><color rgb="FF1A1A1A"/></top><bottom style="double"><color rgb="FF1A1A1A"/></bottom><diagonal/></border>'
-  ];
-
-  // Especificación de 38 estilos de celda (xf)
-  // [font, fill, border, numFmt, align, indent]
-  const specs=[
-    [0,0,0,0,'left',0],      // 0: Normal
-    [1,0,0,0,'left',0],      // 1: Título
-    [2,0,0,0,'left',0],      // 2: Subtítulo
-    [14,0,0,0,'right',0],    // 3: Timestamp
-    [3,2,3,0,'left',1],      // 4: Header Left
-    [3,2,3,0,'center',0],    // 5: Header Center
-    [3,2,3,0,'right',1],     // 6: Header Right
-    [0,0,1,0,'left',1],      // 7: Body Left
-    [0,0,1,0,'center',0],    // 8: Body Center
-    [0,0,1,1,'right',1],     // 9: Body Num Right
-    [11,0,1,0,'left',1],     // 10: Body Bold Left
-    [11,0,1,0,'center',0],   // 11: Body Bold Center
-    [0,3,1,0,'left',1],      // 12: Zebra Left
-    [0,3,1,0,'center',0],    // 13: Zebra Center
-    [0,3,1,1,'right',1],     // 14: Zebra Num Right
-    [11,3,1,0,'left',1],     // 15: Zebra Bold Left
-    [11,3,1,0,'center',0],   // 16: Zebra Bold Center
-    [9,4,1,0,'center',0],    // 17: Sí (Verde)
-    [10,5,1,0,'center',0],   // 18: No (Rojo)
-    [13,0,1,0,'center',0],   // 19: Atenuado
-    [13,3,1,0,'center',0],   // 20: Zebra Atenuado
-    [0,0,1,164,'center',0],  // 21: Body %
-    [0,3,1,164,'center',0],  // 22: Zebra %
-    [11,0,1,164,'center',0], // 23: Body Bold %
-    [11,3,1,164,'center',0], // 24: Zebra Bold %
-    [3,2,3,165,'center',0],  // 25: Header Fecha
-    [0,0,1,166,'center',0],  // 26: Body Fecha
-    [4,8,2,0,'center',0],    // 27: KPI Etiqueta
-    [5,7,2,0,'center',0],    // 28: KPI Valor Normal
-    [6,4,2,0,'center',0],    // 29: KPI Valor Verde
-    [7,5,2,0,'center',0],    // 30: KPI Valor Rojo
-    [8,6,2,164,'center',0],  // 31: KPI Valor Azul (%)
-    [12,2,4,0,'left',1],     // 32: Resumen Pie Left
-    [12,2,4,1,'center',0],   // 33: Resumen Pie Num Center
-    [12,2,4,164,'center',0], // 34: Resumen Pie %
-    [9,4,1,0,'center',0],    // 35: Estado Excelente
-    [0,9,1,0,'center',0],    // 36: Estado Regular
-    [10,5,1,0,'center',0]    // 37: Estado Bajo
-  ];
-
-  const styles=`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="0.0%"/><numFmt numFmtId="165" formatCode="[$-es-PE]ddd, dd mmm"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy"/></numFmts><fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${specs.length}">${specs.map(([f,b,br,n,al,ind])=>`<xf numFmtId="${n}" fontId="${f}" fillId="${b}" borderId="${br}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="${al}" vertical="center" wrapText="1"${ind?` indent="${ind}"`:''}/></xf>`).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="3"><dxf><font><b/><color rgb="FF0F5132"/></font><fill><patternFill patternType="solid"><fgColor rgb="FFE6F4EA"/><bgColor rgb="FFE6F4EA"/></patternFill></fill></dxf><dxf><font><b/><color rgb="FF842029"/></font><fill><patternFill patternType="solid"><fgColor rgb="FFFCE8E6"/><bgColor rgb="FFFCE8E6"/></patternFill></fill></dxf><dxf><font><color rgb="FF6B7280"/></font></dxf></dxfs></styleSheet>`;
-
+  function cell(ref,value,style,formula){
+    const richText=value&&typeof value==='object';
+    const numeric=typeof value==='number'&&Number.isFinite(value);
+    const type=numeric?'':formula?' t="str"':' t="inlineStr"';
+    const content=numeric||formula?`<v>${x(value)}</v>`:richText?stackedText(value):`<is><t xml:space="preserve">${x(value)}</t></is>`;
+    return `<c r="${ref}" s="${styleIds[style]}"${type}>${formula?`<f>${x(formula)}</f>`:''}${content}</c>`;
+  }
+  function stackedText({primary,secondary}){
+    return `<is><r><rPr><b/><sz val="11"/><color rgb="FF${ink}"/><rFont val="Calibri"/></rPr><t xml:space="preserve">${x(primary)}\n</t></r><r><rPr><sz val="10"/><color rgb="FF${muted}"/><rFont val="Calibri"/></rPr><t xml:space="preserve">${x(secondary)}</t></r></is>`;
+  }
   function page(widths){
-    const rows=new Map(),merges=[],rules=[];
-    function put(n,cells,height=24){rows.set(n,{cells,height});}
-    function band(n,start,end,value,style,height=24){
-      put(n,Array.from({length:end-start+1},(_,i)=>cell(col(start+i)+n,i?'':value,style)).join(''),height);
+    const rows=[],merges=[],rules=[],last=col(widths.length);
+    function row(n,cells,height=23){
+      rows.push(`<row r="${n}" ht="${height}" customHeight="1">${cells.map((c,i)=>cell(col(i+1)+n,...c)).join('')}</row>`);
+    }
+    function band(n,start,end,value,style,height){
       if(end>start)merges.push(`${col(start)}${n}:${col(end)}${n}`);
+      const cells=Array.from({length:end-start+1},(_,i)=>cell(col(start+i)+n,i?'':value,style)).join('');
+      rows.push(`<row r="${n}" ht="${height}" customHeight="1">${cells}</row>`);
     }
-    function output(lastRow,{freeze=0,freezeCol=0,filter='',tab='1A1A1A',landscape=false}={}){
-      const last=col(widths.length);
-      const freezeXml = freeze || freezeCol 
-        ? `<pane ${freezeCol?`xSplit="${freezeCol}" `:''}${freeze?`ySplit="${freeze}" `:''}topLeftCell="${col(freezeCol+1)}${freeze+1}" activePane="${freezeCol&&freeze?'bottomRight':freezeCol?'topRight':'bottomLeft'}" state="frozen"/><selection pane="${freezeCol&&freeze?'bottomRight':freezeCol?'topRight':'bottomLeft'}" activeCell="${col(freezeCol+1)}${freeze+1}" sqref="${col(freezeCol+1)}${freeze+1}"/>`
-        : '<selection activeCell="A1" sqref="A1"/>';
-      return `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><tabColor rgb="FF${tab}"/><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${last}${lastRow}"/><sheetViews><sheetView showGridLines="1" showRowColHeaders="1" zoomScale="100" workbookViewId="0">${freezeXml}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="24"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${[...rows].sort(([a],[b])=>a-b).map(([n,r])=>`<row r="${n}" ht="${r.height}" customHeight="1">${r.cells}</row>`).join('')}</sheetData>${filter?`<autoFilter ref="${filter}"/>`:''}<mergeCells count="${merges.length}">${merges.map(r=>`<mergeCell ref="${r}"/>`).join('')}</mergeCells>${rules.join('')}<printOptions horizontalCentered="1"/><pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.15" footer="0.15"/><pageSetup paperSize="9" orientation="${landscape?'landscape':'portrait'}" fitToWidth="${widths.length>10?0:1}" fitToHeight="0"/><headerFooter><oddFooter>&amp;LKJA · Facebook&amp;RPágina &amp;P de &amp;N</oddFooter></headerFooter></worksheet>`;
+    function output(name,lastRow,{freeze,freezeCol=0,filter='',tab=accent,wide=false}={}){
+      const pane=freezeCol?'bottomRight':'bottomLeft',first=`${col(freezeCol+1)}${freeze+1}`;
+      const freezeXml=`<pane ${freezeCol?`xSplit="${freezeCol}" `:''}ySplit="${freeze}" topLeftCell="${first}" activePane="${pane}" state="frozen"/><selection pane="${pane}" activeCell="${first}" sqref="${first}"/>`;
+      const xml=`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><tabColor rgb="FF${tab}"/><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${last}${lastRow}"/><sheetViews><sheetView showGridLines="0" showRowColHeaders="1" zoomScale="100" workbookViewId="0">${freezeXml}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="23"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.join('')}</sheetData>${filter?`<autoFilter ref="${filter}"/>`:''}${merges.length?`<mergeCells count="${merges.length}">${merges.map(ref=>`<mergeCell ref="${ref}"/>`).join('')}</mergeCells>`:''}${rules.join('')}<printOptions horizontalCentered="1"/><pageMargins left="0.32" right="0.32" top="0.4" bottom="0.4" header="0.15" footer="0.15"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="${wide?0:1}" fitToHeight="0"/><headerFooter><oddFooter>&amp;LKJA · Comparticiones de Facebook&amp;RPágina &amp;P de &amp;N</oddFooter></headerFooter></worksheet>`;
+      return {name,xml,last:`${last}${lastRow}`,repeat:freeze,repeatThroughColumn:wide&&freezeCol?col(freezeCol):''};
     }
-    return {put,band,rules,merges,output};
+    return {row,band,output,rules};
+  }
+  function heading(sheet,width,title,meta,extra=''){
+    const context=`${plainDate(meta.desde)} al ${plainDate(meta.hasta)}  ·  ${meta.area||'Todas las áreas'}`;
+    const updated=meta.generado_at?`  ·  Actualizado ${updatedFormat.format(new Date(meta.generado_at))} (Lima)`:'';
+    sheet.band(1,1,width,title,'banner',37);
+    sheet.band(2,1,width,context+updated,'context',25);
+    sheet.band(3,1,width,meta.provisional?'PROVISIONAL · Los «No» de franjas abiertas pueden cambiar.':'PERÍODO CERRADO',meta.provisional?'warning':'note',22);
+    if(extra)sheet.band(4,1,width,extra,'note',24);
+  }
+  function names(g){
+    return g.persons.map(p=>({...p,area:g.area,yes:count(p.cells,'Sí'),no:count(p.cells,'No')}));
+  }
+  function totals(people){
+    return people.reduce((sum,p)=>({yes:sum.yes+p.yes,no:sum.no+p.no,excluded:sum.excluded+p.cells.length-p.yes-p.no}),{yes:0,no:0,excluded:0});
+  }
+  function statusRules(sheet,range,values,priority=1){
+    sheet.rules.push(`<conditionalFormatting sqref="${range}">${values.map(([value,id],i)=>`<cfRule type="cellIs" dxfId="${id}" priority="${i+priority}" operator="equal"><formula>"${value}"</formula></cfRule>`).join('')}</conditionalFormatting>`);
+  }
+  const statusColors=[['Excelente',0],['Regular',2],['Bajo',1]];
+  const evidenceColors=[['Sí',0],['No',1]];
+  const style=(name,i)=>i%2?`${name}Alt`:name;
+  const headers=(labels,left=[])=>labels.map((v,i)=>[v,left.includes(i)?'headLeft':'head']);
+  const dateHeaders=dates=>dates.map(date=>[serial(date),'dateHead']);
+  const evidence=(cells,i)=>cells.map(({value})=>[value,value==='Sí'?'yes':value==='No'?'no':style('excluded',i)]);
+  const identity=(p,i)=>[{primary:p.nombre,secondary:p.area},style('identity',i)];
+  const identityHeader='Colaborador / Área';
+  const identityWidth=43;
+  const rowHeight=p=>12+13*(Math.ceil(p.nombre.length/36)+Math.ceil(p.area.length/39));
+  const dailyCounts=(people,i,value)=>people.filter(p=>p.cells[i]?.value===value).length;
+
+  function areaSheet(groups,meta,summary){
+    const sheet=page([40,15,15,15,15,17,17]),first=10,end=first+groups.length-1,total=end+1;
+    const {yes,no,excluded,people}=summary,pct=rate(yes,no);
+    heading(sheet,7,'Comparticiones de Facebook',meta);
+    sheet.row(5,[['Cumplimiento','kpi'],['Personas','kpi'],['Con evidencia','kpiYesLabel'],['Sin evidencia','kpiNoLabel'],['Evaluados','kpi'],['Fuera de evaluación','kpi'],['Áreas','kpi']],22);
+    sheet.row(6,[[pct,'kpiPct',`F${total}`],[people,'kpiNumber',`B${total}`],[yes,'kpiYes',`C${total}`],[no,'kpiNo',`D${total}`],[yes+no,'kpiNumber',`E${total}`],[excluded,'kpiNumber',`B${total}*${groups[0].dates.length}-E${total}`],[groups.length,'kpiNumber',`COUNTA(A${first}:A${end})`]],30);
+    sheet.band(8,1,7,'Cumplimiento por área', 'context',24);
+    sheet.row(9,headers(['Área','Personas','Con evidencia','Sin evidencia','Evaluados','Cumplimiento','Nivel'],[0]),29);
+    groups.forEach((g,i)=>{
+      const r=first+i,s=style('number',i);
+      const y=g.totals.reduce((sum,t)=>sum+t.yes,0),n=g.totals.reduce((sum,t)=>sum+t.no,0);
+      sheet.row(r,[[g.area,style('name',i)],[g.persons.length,s],[y,s],[n,s],[y+n,s,`C${r}+D${r}`],[rate(y,n),style('pct',i),rateFormula(`C${r}`,`D${r}`)],[status(y,n),s,statusFormula(`E${r}`,`F${r}`)]],Math.max(26,13+13*Math.ceil(g.area.length/34)));
+    });
+    sheet.row(total,[['Total del período','totalLeft'],[people,'total',`SUM(B${first}:B${end})`],[yes,'total',`SUM(C${first}:C${end})`],[no,'total',`SUM(D${first}:D${end})`],[yes+no,'total',`C${total}+D${total}`],[pct,'totalPct',rateFormula(`C${total}`,`D${total}`)],[status(yes,no),'total',statusFormula(`E${total}`,`F${total}`)]],27);
+    sheet.band(total+2,1,7,'Cumplimiento = Sí / (Sí + No). Fuera de evaluación reúne las causas que figuran en Revisión diaria.','note',22);
+    sheet.band(total+3,1,7,'Excelente desde 80% · Regular desde 50% y por debajo de 80% · Bajo por debajo de 50%.','note',22);
+    statusRules(sheet,`G${first}:G${total}`,statusColors);
+    sheet.rules.push(`<conditionalFormatting sqref="F${first}:F${end}"><cfRule type="dataBar" priority="4"><dataBar><cfvo type="num" val="0"/><cfvo type="num" val="1"/><color rgb="FFD8B49E"/></dataBar></cfRule></conditionalFormatting>`);
+    return sheet.output('Por Área',total+3,{freeze:9,filter:`A9:G${end}`});
   }
 
-  function createPreview(groups,meta){
-    const dates=groups[0].dates;
-    const search=(meta.search||'').trim().toLowerCase();
-    const people=groups.flatMap(g=>g.persons.map(p=>({...p,area:g.area})))
-      .filter(p=>!search||p.nombre.toLowerCase().includes(search)||p.area.toLowerCase().includes(search))
-      .sort((a,b)=>a.area.localeCompare(b.area,'es')||a.nombre.localeCompare(b.nombre,'es'));
-    if(!people.length){const error=new Error('No hay colaboradores que coincidan con la búsqueda.');error.code='EMPTY_PREVIEW';throw error;}
-    const previewFonts=[fontXml(10,'454545'),fontXml(10,'FFFFFF',true),fontXml(10,'126451',true),fontXml(10,'A0273B',true),fontXml(9,'526D76'),fontXml(10,'173D48',true)];
-    const previewFills=[fills[0],fills[1],fillXml('FFFFFF'),fillXml('F0F6F7'),fillXml('075565')];
-    const previewBorders=[borders[0],'<border><left/><right/><top/><bottom style="thin"><color rgb="FFD6E4E7"/></bottom><diagonal/></border>'];
-    // Header, alternating body rows, then the same rows with semantic text colors.
-    const previewSpecs=[[1,4,0,0],[0,2,1,0],[0,3,1,0],[2,2,1,0],[2,3,1,0],[3,2,1,0],[3,3,1,0],[4,2,1,0],[4,3,1,0],[5,2,1,164],[5,3,1,164],[1,4,0,164]];
-    const previewStyles=`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0%"/></numFmts><fonts count="${previewFonts.length}">${previewFonts.join('')}</fonts><fills count="${previewFills.length}">${previewFills.join('')}</fills><borders count="2">${previewBorders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${previewSpecs.length}">${previewSpecs.map(([f,b,br,n])=>`<xf numFmtId="${n}" fontId="${f}" fillId="${b}" borderId="${br}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>`).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
-    const widths=[6,36,24,...dates.map(()=>22),16,16,14,16];
-    const sheet=page(widths),last=col(widths.length);
-    const yesCol=col(dates.length+4),noCol=col(dates.length+5),pctCol=col(dates.length+6);
-    const pretty=d=>new Intl.DateTimeFormat('es-PE',{timeZone:'UTC',weekday:'short',day:'2-digit',month:'short',year:'numeric'}).format(new Date(d+'T12:00:00Z'));
-    const headers=['N°','Colaborador','Área',...dates.map(pretty),'Sí compartió','No compartió','% Cump.','Estado'];
-    sheet.put(1,headers.map((v,i)=>cell(`${col(i+1)}1`,v,0)).join(''),30);
-    let totalYes=0,totalNo=0;
+  function personSheet(people,meta,summary){
+    const sheet=page([7,identityWidth,15,15,17,15,17,16]),first=7,end=first+people.length-1,total=end+1;
+    const {yes,no,excluded}=summary;
+    heading(sheet,8,'Cumplimiento por persona',meta,'Cada evaluación corresponde a una persona en una fecha. Los días fuera de evaluación no afectan el porcentaje.');
+    sheet.row(6,headers(['N.º',identityHeader,'Con evidencia','Sin evidencia','Fuera de evaluación','Evaluados','Cumplimiento','Nivel']),30);
     people.forEach((p,i)=>{
-      const row=i+2,z=i%2,yes=p.cells.filter(c=>c.value==='Sí').length,no=p.cells.filter(c=>c.value==='No').length;
-      const evaluated=yes+no,pct=evaluated?yes/evaluated:0;
-      totalYes+=yes;totalNo+=no;
-      const state=!evaluated?'Sin evaluar':pct>=.8?'Excelente':pct>=.5?'Regular':'Bajo';
-      const range=`D${row}:${col(dates.length+3)}${row}`;
-      sheet.put(row,
-        cell(`A${row}`,i+1,1+z)+cell(`B${row}`,p.nombre,1+z)+cell(`C${row}`,p.area,1+z)+
-        p.cells.map((c,j)=>cell(`${col(j+4)}${row}`,c.value,c.value==='Sí'?3+z:c.value==='No'?5+z:7+z)).join('')+
-        cell(`${yesCol}${row}`,yes,3+z,`COUNTIF(${range},"Sí")`)+
-        cell(`${noCol}${row}`,no,5+z,`COUNTIF(${range},"No")`)+
-        cell(`${pctCol}${row}`,evaluated?pct:'—',9+z)+cell(`${last}${row}`,state,state==='Excelente'?3+z:state==='Bajo'?5+z:7+z),
-        30);
+      const r=first+i,s=style('number',i),y=p.yes,n=p.no;
+      sheet.row(r,[[i+1,s],identity(p,i),[y,s],[n,s],[p.cells.length-y-n,s],[y+n,s,`C${r}+D${r}`],[rate(y,n),style('pct',i),rateFormula(`C${r}`,`D${r}`)],[status(y,n),s,statusFormula(`F${r}`,`G${r}`)]],rowHeight(p));
     });
-    const end=people.length+1,total=end+1;
-    sheet.merges.push(`A${total}:C${total}`);
-    sheet.put(total,cell(`A${total}`,`TOTAL (${people.length} colaboradores)`,0)+cell(`B${total}`,'',0)+cell(`C${total}`,'',0)+
-      dates.map((_,i)=>{
-        const yes=people.filter(p=>p.cells[i]?.value==='Sí').length,no=people.filter(p=>p.cells[i]?.value==='No').length;
-        return cell(`${col(i+4)}${total}`,`${yes} / ${no}`,0);
-      }).join('')+
-      cell(`${yesCol}${total}`,totalYes,0,`SUM(${yesCol}2:${yesCol}${end})`)+
-      cell(`${noCol}${total}`,totalNo,0,`SUM(${noCol}2:${noCol}${end})`)+
-      cell(`${pctCol}${total}`,totalYes+totalNo?totalYes/(totalYes+totalNo):'—',11)+cell(`${last}${total}`,'—',0),32);
-    // Preserve period and provisional context below the exact preview table.
-    sheet.band(total+2,1,widths.length,`${pretty(meta.desde)} al ${pretty(meta.hasta)}${meta.provisional?' · PROVISIONAL':''}${meta.area?' · Área: '+meta.area:''}${search?' · Búsqueda: '+meta.search:''}`,7,30);
-    const output=sheet.output(total+2,{freeze:1,freezeCol:3,filter:`A1:${last}${end}`,tab:'075565',landscape:true}).replace('showGridLines="1"','showGridLines="0"');
-    return {styles:previewStyles,sheets:[{name:'Vista por persona',xml:output,last:`${last}${total+2}`,repeat:1}]};
+    sheet.row(total,[['','total'],[`Total · ${peopleLabel(people.length)}`,'totalLeft'],[yes,'total',`SUM(C${first}:C${end})`],[no,'total',`SUM(D${first}:D${end})`],[excluded,'total',`SUM(E${first}:E${end})`],[yes+no,'total',`C${total}+D${total}`],[rate(yes,no),'totalPct',rateFormula(`C${total}`,`D${total}`)],[status(yes,no),'total',statusFormula(`F${total}`,`G${total}`)]],27);
+    statusRules(sheet,`H${first}:H${total}`,statusColors);
+    return sheet.output('Por Persona',total,{freeze:6,freezeCol:2,filter:`A6:H${end}`,tab:'A25C42'});
+  }
+
+  function matrixSheet(people,dates,meta,summary){
+    const widths=[identityWidth,...dates.map(()=>17),12,12,16],sheet=page(widths),last=col(widths.length);
+    const wide=dates.length>7;
+    const first=7,end=first+people.length-1,endDate=col(dates.length+1),yesCol=col(dates.length+2),noCol=col(dates.length+3);
+    heading(sheet,wide?7:widths.length,'Revisión diaria',meta,'Sí = con evidencia · No = sin evidencia al consultar · Los demás estados quedan fuera de la evaluación.');
+    sheet.row(6,[...headers([identityHeader]),...dateHeaders(dates),...headers(['Total Sí','Total No','Cumplimiento'])],29);
+    people.forEach((p,i)=>{
+      const r=first+i,range=`B${r}:${endDate}${r}`,s=style('number',i);
+      sheet.row(r,[identity(p,i),...evidence(p.cells,i),[p.yes,s,countFormula(range,'Sí')],[p.no,s,countFormula(range,'No')],[rate(p.yes,p.no),style('pct',i),rateFormula(`${yesCol}${r}`,`${noCol}${r}`)]],rowHeight(p));
+    });
+    const yesRow=end+1,noRow=end+2,pctRow=end+3;
+    const bucket=(label,value,sum,target)=>[[label,'totalLeft'],...dates.map((_,i)=>{
+      const c=col(i+2);
+      return [dailyCounts(people,i,value),'total',countFormula(`${c}${first}:${c}${end}`,value)];
+    }),...['Sí','No'].map(v=>v===value?[sum,'total',`SUM(${target}${first}:${target}${end})`]:['','total']),['','total']];
+    sheet.row(yesRow,bucket('Con evidencia','Sí',summary.yes,yesCol));
+    sheet.row(noRow,bucket('Sin evidencia','No',summary.no,noCol));
+    sheet.row(pctRow,[['Cumplimiento','totalLeft'],...dates.map((_,i)=>{
+      const c=col(i+2);
+      return [rate(dailyCounts(people,i,'Sí'),dailyCounts(people,i,'No')),'totalPct',rateFormula(`${c}${yesRow}`,`${c}${noRow}`)];
+    }),['','total'],['','total'],[rate(summary.yes,summary.no),'totalPct',rateFormula(`${yesCol}${yesRow}`,`${noCol}${noRow}`)]]);
+    statusRules(sheet,`B${first}:${endDate}${end}`,evidenceColors);
+    return sheet.output('REVISION DIARIA',pctRow,{freeze:6,freezeCol:1,filter:`A6:${last}${end}`,tab:'956C54',wide});
+  }
+
+  function createPreview(people,dates,meta){
+    const query=(meta.search||'').trim(),search=query.toLowerCase();
+    people=people.filter(p=>!search||p.nombre.toLowerCase().includes(search)||p.area.toLowerCase().includes(search));
+    if(!people.length){const error=new Error('No hay colaboradores que coincidan con la búsqueda.');error.code='EMPTY_PREVIEW';throw error;}
+    const widths=[7,identityWidth,...dates.map(()=>17),12,12,16,16],sheet=page(widths),last=col(widths.length);
+    const wide=dates.length>7;
+    const first=7,end=first+people.length-1,total=end+1,lastDate=col(dates.length+2),yesCol=col(dates.length+3),noCol=col(dates.length+4),pctCol=col(dates.length+5);
+    const filters=[query?`Búsqueda «${query}»`:'',meta.personFilter].filter(Boolean);
+    heading(sheet,wide?8:widths.length,'Comparticiones por persona',meta,filters.join(' · ')||'Sí = con evidencia · No = sin evidencia al consultar');
+    sheet.row(6,[...headers(['N.º',identityHeader]),...dateHeaders(dates),...headers(['Total Sí','Total No','Cumplimiento','Nivel'])],31);
+    people.forEach((p,i)=>{
+      const r=first+i,range=`C${r}:${lastDate}${r}`,s=style('number',i),y=p.yes,n=p.no;
+      sheet.row(r,[[i+1,s],identity(p,i),...evidence(p.cells,i),[y,s,countFormula(range,'Sí')],[n,s,countFormula(range,'No')],[rate(y,n),style('pct',i),rateFormula(`${yesCol}${r}`,`${noCol}${r}`)],[status(y,n),s,statusFormula(`${yesCol}${r}+${noCol}${r}`,`${pctCol}${r}`)]],rowHeight(p));
+    });
+    const {yes,no}=totals(people);
+    sheet.row(total,[['','total'],[{primary:'Total por fecha (Sí / No)',secondary:peopleLabel(people.length)},'totalLeft'],...dates.map((_,i)=>{
+      const c=col(i+3),range=`${c}${first}:${c}${end}`;
+      return [`${dailyCounts(people,i,'Sí')} / ${dailyCounts(people,i,'No')}`,'total',`${countFormula(range,'Sí')}&" / "&${countFormula(range,'No')}`];
+    }),[yes,'total',`SUM(${yesCol}${first}:${yesCol}${end})`],[no,'total',`SUM(${noCol}${first}:${noCol}${end})`],[rate(yes,no),'totalPct',rateFormula(`${yesCol}${total}`,`${noCol}${total}`)],['','total']],38);
+    statusRules(sheet,`C${first}:${lastDate}${end}`,evidenceColors);
+    statusRules(sheet,`${last}${first}:${last}${end}`,statusColors,3);
+    return {styles,sheets:[sheet.output('Vista por persona',total,{freeze:6,freezeCol:2,filter:`A6:${last}${end}`,wide})]};
   }
 
   function create(groups,meta){
-    if(meta.view==='person')return createPreview(groups,meta);
-    const date=d=>d.split('-').reverse().join('/'),period=`Desde: ${date(meta.desde)}   Hasta: ${date(meta.hasta)}`;
-    const updated=meta.generado_at ? new Intl.DateTimeFormat('es-PE',{timeZone:'America/Lima',dateStyle:'short',timeStyle:'short'}).format(new Date(meta.generado_at)) : '';
-    const dates=groups[0]?.dates||[];
-
-    // Métricas ejecutivas consolidadas
-    const totalPersons=groups.reduce((n,g)=>n+g.persons.length,0);
-    const totalYes=groups.reduce((n,g)=>n+g.totals.reduce((s,t)=>s+t.yes,0),0);
-    const totalNo=groups.reduce((n,g)=>n+g.totals.reduce((s,t)=>s+t.no,0),0);
-    const totalEvaluated=totalYes+totalNo;
-    const totalNotApplicable=totalPersons*dates.length-totalEvaluated;
-    const totalPercent=totalEvaluated>0?(totalYes/totalEvaluated):0;
-    const totalAreas=groups.length;
-
-    // Lista unificada de todos los colaboradores ordenados por área y nombre
-    const allPersons=[];
-    groups.forEach(group=>{
-      group.persons.forEach(person=>{
-        const yes=person.cells.filter(c=>c.value==='Sí').length;
-        const no=person.cells.filter(c=>c.value==='No').length;
-        const evaluated=yes+no;
-        const notApplicable=person.cells.length-evaluated;
-        const percent=evaluated>0?(yes/evaluated):0;
-        const status=evaluated===0?'Sin evaluar':(percent>=0.8?'Excelente':(percent>=0.5?'Regular':'Bajo'));
-        allPersons.push({
-          id:person.id,
-          nombre:person.nombre,
-          area:group.area,
-          cells:person.cells,
-          yes,
-          no,
-          notApplicable,
-          evaluated,
-          percent,
-          status
-        });
-      });
-    });
-    allPersons.sort((a,b)=>a.area.localeCompare(b.area,'es')||a.nombre.localeCompare(b.nombre,'es'));
-
-    // ==========================================
-    // HOJA 1: "Por Área" (Resumen ejecutivo por área)
-    // ==========================================
-    const areaSheet=page([28,16,20,18,18,18,16]);
-    // Fila 1: Título y timestamp
-    areaSheet.put(1,cell('A1','KJA BIENESTAR • CONTROL DE PUBLICACIONES FACEBOOK',1)+cell('G1',`Exportado: ${updated}`,3),32);
-    // Fila 2: Filtros aplicados
-    areaSheet.put(2,cell('A2',`Filtros aplicados: ${period} | Áreas evaluadas: ${totalAreas}${meta.provisional?' | PROVISIONAL':''}`,2),20);
-
-    // Fila 4 y 5: Tarjetas KPI ejecutivas (Exacto Imagen 1)
-    // COLABORADORES | TOTAL EVALUACIONES | CON EVIDENCIA (SÍ) | SIN EVIDENCIA (NO) | NO APLICA / OTROS | ÁREAS EVALUADAS | ESTADO GENERAL
-    areaSheet.put(4,
-      cell('A4','COLABORADORES',27)+
-      cell('B4','TOTAL EVALUACIONES',27)+
-      cell('C4','CON EVIDENCIA (SÍ)',27)+
-      cell('D4','SIN EVIDENCIA (NO)',27)+
-      cell('E4','NO APLICA / OTROS',27)+
-      cell('F4','ÁREAS EVALUADAS',27)+
-      cell('G4','ESTADO GENERAL',27),
-      20
-    );
-    areaSheet.put(5,
-      cell('A5',totalPersons,28)+
-      cell('B5',totalEvaluated,28)+
-      cell('C5',totalYes,29)+
-      cell('D5',totalNo,30)+
-      cell('E5',totalNotApplicable,28)+
-      cell('F5',totalAreas,28)+
-      cell('G5',totalPercent>=0.8?'Excelente':totalPercent>=0.5?'Regular':'Bajo',totalPercent>=0.8?35:totalPercent>=0.5?36:37),
-      30
-    );
-
-    // Fila 6: Encabezado de la tabla principal de áreas (Exacto Imagen 1)
-    // ÁREA | COLABORADORES | CON EVIDENCIA (SÍ) | NO COMPARTIO | TOTAL EVALUADOS | % CUMPLIMIENTO | EVALUACIÓN
-    areaSheet.put(6,
-      cell('A6','ÁREA',4)+
-      cell('B6','COLABORADORES',5)+
-      cell('C6','CON EVIDENCIA (SÍ)',5)+
-      cell('D6','NO COMPARTIO',5)+
-      cell('E6','TOTAL EVALUADOS',5)+
-      cell('F6','% CUMPLIMIENTO',5)+
-      cell('G6','EVALUACIÓN',5),
-      28
-    );
-
-    let rowArea=7;
-    groups.forEach((g,i)=>{
-      const zebra=i%2===1;
-      const yes=g.totals.reduce((s,t)=>s+t.yes,0);
-      const no=g.totals.reduce((s,t)=>s+t.no,0);
-      const evaluated=yes+no;
-      const pct=evaluated>0?(yes/evaluated):0;
-      const evalStatus=evaluated===0?'Sin evaluar':(pct>=0.8?'Excelente':(pct>=0.5?'Regular':'Bajo'));
-      const statusStyle=evalStatus==='Excelente'?35:(evalStatus==='Regular'?36:(evalStatus==='Bajo'?37:19));
-
-      areaSheet.put(rowArea,
-        cell(`A${rowArea}`,g.area,zebra?15:10)+
-        cell(`B${rowArea}`,g.persons.length,zebra?13:8)+
-        cell(`C${rowArea}`,yes,zebra?13:8)+
-        cell(`D${rowArea}`,no,zebra?13:8)+
-        cell(`E${rowArea}`,evaluated,zebra?13:8,`C${rowArea}+D${rowArea}`)+
-        cell(`F${rowArea}`,pct,zebra?24:23,`IFERROR(C${rowArea}/E${rowArea},0)`)+
-        cell(`G${rowArea}`,evalStatus,statusStyle),
-        24
-      );
-      rowArea++;
-    });
-
-    // Fila de resumen final oscuro
-    const areaTotalRow=rowArea;
-    areaSheet.put(areaTotalRow,
-      cell(`A${areaTotalRow}`,'RESUMEN FINAL (TOTALES)',32)+
-      cell(`B${areaTotalRow}`,totalPersons,33,`SUM(B7:B${areaTotalRow-1})`)+
-      cell(`C${areaTotalRow}`,totalYes,33,`SUM(C7:C${areaTotalRow-1})`)+
-      cell(`D${areaTotalRow}`,totalNo,33,`SUM(D7:D${areaTotalRow-1})`)+
-      cell(`E${areaTotalRow}`,totalEvaluated,33,`SUM(E7:E${areaTotalRow-1})`)+
-      cell(`F${areaTotalRow}`,totalPercent,34,`IFERROR(C${areaTotalRow}/E${areaTotalRow},0)`)+
-      cell(`G${areaTotalRow}`,'',32),
-      28
-    );
-
-    // Notas al pie explicativas
-    areaSheet.put(areaTotalRow+2,cell(`A${areaTotalRow+2}`,'* Total Evaluados = Días con evidencia (Sí) + Días sin evidencia (No).',2),20);
-    areaSheet.put(areaTotalRow+3,cell(`A${areaTotalRow+3}`,'* No Aplica / Otros: colaboradores en días sin tarea asignada, anteriores a su fecha de ingreso o sin horario.',2),20);
-    areaSheet.put(areaTotalRow+4,cell(`A${areaTotalRow+4}`,'* Criterios de Evaluación: Excelente (≥ 80%), Regular (50% - 79%), Bajo (< 50%).',2),20);
-    if(meta.provisional){
-      areaSheet.put(areaTotalRow+5,cell(`A${areaTotalRow+5}`,'* PERÍODO PROVISIONAL: incluye fecha de hoy o franjas abiertas. Los "No" pueden convertirse en "Sí" al enviar evidencia.',2),20);
-    }
-
-    // Regla de barras condicionales para % cumplimiento (Columna F)
-    areaSheet.rules.push(`<conditionalFormatting sqref="F7:F${areaTotalRow-1}"><cfRule type="dataBar" priority="1"><dataBar><cfvo type="num" val="0"/><cfvo type="num" val="1"/><color rgb="FF0F5132"/></dataBar></cfRule></conditionalFormatting>`);
-
-    // ==========================================
-    // HOJA 2: "Por Persona" (Detalle consolidado)
-    // ==========================================
-    const personSheet=page([6,34,24,18,18,24,18,18,16]);
-    // Fila 1: Título y timestamp
-    personSheet.put(1,cell('A1','KJA BIENESTAR • REPORTE DE FACEBOOK POR PERSONA',1)+cell('I1',`Exportado: ${updated}`,3),32);
-    // Fila 2: Filtros aplicados
-    personSheet.put(2,cell('A2',`Filtros aplicados: ${period} | Colaboradores: ${totalPersons}${meta.provisional?' | PROVISIONAL':''}`,2),20);
-
-    // Fila 4 y 5: Tarjetas KPI ejecutivas (Exacto Imagen 2)
-    personSheet.put(4,
-      cell('A4','COLABORADORES',27)+
-      cell('B4','',27)+
-      cell('C4','TOTAL EVALUACIONES',27)+
-      cell('D4','CON EVIDENCIA (SÍ)',27)+
-      cell('E4','SIN EVIDENCIA (NO)',27)+
-      cell('F4','% CUMPLIMIENTO',27)+
-      cell('G4','NO APLICA / OTROS',27)+
-      cell('H4','ÁREAS EVALUADAS',27)+
-      cell('I4','',27),
-      20
-    );
-    personSheet.merges.push('A4:B4','H4:I4');
-    personSheet.put(5,
-      cell('A5',totalPersons,28)+
-      cell('B5','',28)+
-      cell('C5',totalEvaluated,28)+
-      cell('D5',totalYes,29)+
-      cell('E5',totalNo,30)+
-      cell('F5',totalPercent,31)+
-      cell('G5',totalNotApplicable,28)+
-      cell('H5',totalAreas,28)+
-      cell('I5','',28),
-      30
-    );
-    personSheet.merges.push('A5:B5','H5:I5');
-
-    // Fila 6: Encabezado oscuro (Exacto Imagen 2)
-    personSheet.put(6,
-      cell('A6','Nº',5)+
-      cell('B6','COLABORADOR',4)+
-      cell('C6','ÁREA',4)+
-      cell('D6','SI COMPARTIO',5)+
-      cell('E6','NO COMPARTIO',5)+
-      cell('F6','NO APLICA (POR ACUERDO)',5)+
-      cell('G6','DIAS EVALUADOS',5)+
-      cell('H6','% CUMPLIMIENTO',5)+
-      cell('I6','ESTADO',5),
-      28
-    );
-
-    let rowPerson=7;
-    allPersons.forEach((p,i)=>{
-      const zebra=i%2===1;
-      const statusStyle=p.status==='Excelente'?35:(p.status==='Regular'?36:(p.status==='Bajo'?37:19));
-
-      personSheet.put(rowPerson,
-        cell(`A${rowPerson}`,i+1,zebra?13:8)+
-        cell(`B${rowPerson}`,p.nombre,zebra?15:10)+
-        cell(`C${rowPerson}`,p.area,zebra?12:7)+
-        cell(`D${rowPerson}`,p.yes,zebra?13:8)+
-        cell(`E${rowPerson}`,p.no,zebra?13:8)+
-        cell(`F${rowPerson}`,p.notApplicable,zebra?13:8)+
-        cell(`G${rowPerson}`,p.evaluated,zebra?13:8,`D${rowPerson}+E${rowPerson}`)+
-        cell(`H${rowPerson}`,p.percent,zebra?24:23,`IFERROR(D${rowPerson}/G${rowPerson},0)`)+
-        cell(`I${rowPerson}`,p.status,statusStyle),
-        24
-      );
-      rowPerson++;
-    });
-
-    const personTotalRow=rowPerson;
-    personSheet.put(personTotalRow,
-      cell(`A${personTotalRow}`,'',32)+
-      cell(`B${personTotalRow}`,`RESUMEN FINAL (${allPersons.length} COLABORADORES)`,32)+
-      cell(`C${personTotalRow}`,'',32)+
-      cell(`D${personTotalRow}`,totalYes,33,`SUM(D7:D${personTotalRow-1})`)+
-      cell(`E${personTotalRow}`,totalNo,33,`SUM(E7:E${personTotalRow-1})`)+
-      cell(`F${personTotalRow}`,totalNotApplicable,33,`SUM(F7:F${personTotalRow-1})`)+
-      cell(`G${personTotalRow}`,totalEvaluated,33,`SUM(G7:G${personTotalRow-1})`)+
-      cell(`H${personTotalRow}`,totalPercent,34,`IFERROR(D${personTotalRow}/G${personTotalRow},0)`)+
-      cell(`I${personTotalRow}`,'',32),
-      28
-    );
-
-    // ==========================================
-    // HOJA 3: "REVISION DIARIA" (Día a día con congelación)
-    // ==========================================
-    const matrixWidths=[32,22,...dates.map(()=>15),14,14,16];
-    const matrixSheet=page(matrixWidths);
-    const lastMatrixCol=col(matrixWidths.length);
-    const dateStartCol='C';
-    const dateEndCol=col(dates.length+2);
-    const totalYesCol=col(dates.length+3);
-    const totalNoCol=col(dates.length+4);
-    const pctCol=col(dates.length+5);
-
-    // Fila 1 y 2
-    matrixSheet.put(1,cell('A1','KJA BIENESTAR • MATRIZ DETALLADA DE ASISTENCIA FACEBOOK',1)+cell(`${lastMatrixCol}1`,`Exportado: ${updated}`,3),32);
-    matrixSheet.put(2,cell('A2',`Filtros aplicados: ${period} | Sí: Con evidencia · No: Sin evidencia${meta.provisional?' | PROVISIONAL':''}`,2),20);
-
-    // Fila 4 y 5: KPIs (Exacto Imagen 3: COLABORADORES | ÁREAS EVALUADAS | SI COMPARTIERON | NO COMPARTIERON | % CUMPLIMIENTO)
-    matrixSheet.put(4,
-      cell('A4','COLABORADORES',27)+
-      cell('B4','ÁREAS EVALUADAS',27)+
-      cell('C4','SI COMPARTIERON',27)+
-      cell('D4','NO COMPARTIERON',27)+
-      cell('E4','% CUMPLIMIENTO',27),
-      20
-    );
-    matrixSheet.put(5,
-      cell('A5',totalPersons,28)+
-      cell('B5',totalAreas,28)+
-      cell('C5',totalYes,29)+
-      cell('D5',totalNo,30)+
-      cell('E5',totalPercent,31),
-      30
-    );
-
-    // Fila 6: Encabezados de fecha
-    const prettyHeader=d=>{
-      try{
-        return new Intl.DateTimeFormat('es-PE',{timeZone:'UTC',weekday:'short',day:'2-digit',month:'short'}).format(new Date(d+'T12:00:00Z'));
-      }catch(_){return d;}
-    };
-
-    matrixSheet.put(6,
-      cell('A6','COLABORADOR',4)+
-      cell('B6','ÁREA',4)+
-      dates.map((d,idx)=>cell(`${col(idx+3)}6`,prettyHeader(d),5)).join('')+
-      cell(`${totalYesCol}6`,'TOTAL SÍ',5)+
-      cell(`${totalNoCol}6`,'TOTAL NO',5)+
-      cell(`${pctCol}6`,'% CUMP.',5),
-      28
-    );
-
-    let rowMat=7;
-    allPersons.forEach((p,i)=>{
-      const zebra=i%2===1;
-      const dateCells=p.cells.map((c,idx)=>{
-        const cCol=col(idx+3);
-        if(c.value==='Sí')return cell(`${cCol}${rowMat}`,'Sí',17);
-        if(c.value==='No')return cell(`${cCol}${rowMat}`,'No',18);
-        return cell(`${cCol}${rowMat}`,c.value||'—',zebra?20:19);
-      }).join('');
-
-      matrixSheet.put(rowMat,
-        cell(`A${rowMat}`,p.nombre,zebra?15:10)+
-        cell(`B${rowMat}`,p.area,zebra?12:7)+
-        dateCells+
-        cell(`${totalYesCol}${rowMat}`,p.yes,zebra?13:8,`COUNTIF(${dateStartCol}${rowMat}:${dateEndCol}${rowMat},"Sí")`)+
-        cell(`${totalNoCol}${rowMat}`,p.no,zebra?13:8,`COUNTIF(${dateStartCol}${rowMat}:${dateEndCol}${rowMat},"No")`)+
-        cell(`${pctCol}${rowMat}`,p.percent,zebra?24:23,`IFERROR(${totalYesCol}${rowMat}/(${totalYesCol}${rowMat}+${totalNoCol}${rowMat}),0)`),
-        24
-      );
-      rowMat++;
-    });
-
-    // Filas finales de conteo por día (Exacto Imagen 3: RESUMEN: SI COMPARTIERON / NO COMPARTIERON)
-    const matRowYes=rowMat;
-    const matRowNo=rowMat+1;
-    const matLastPerson=rowMat-1;
-
-    const daySumsYes=dates.map((_,idx)=>{
-      const cCol=col(idx+3);
-      const yesSum=allPersons.filter(p=>p.cells[idx]?.value==='Sí').length;
-      return cell(`${cCol}${matRowYes}`,yesSum,33,`COUNTIF(${cCol}7:${cCol}${matLastPerson},"Sí")`);
-    }).join('');
-
-    const daySumsNo=dates.map((_,idx)=>{
-      const cCol=col(idx+3);
-      const noSum=allPersons.filter(p=>p.cells[idx]?.value==='No').length;
-      return cell(`${cCol}${matRowNo}`,noSum,33,`COUNTIF(${cCol}7:${cCol}${matLastPerson},"No")`);
-    }).join('');
-
-    matrixSheet.put(matRowYes,
-      cell(`A${matRowYes}`,'RESUMEN: SI COMPARTIERON',32)+
-      cell(`B${matRowYes}`,'',32)+
-      daySumsYes+
-      cell(`${totalYesCol}${matRowYes}`,totalYes,33,`SUM(${totalYesCol}7:${totalYesCol}${matLastPerson})`)+
-      cell(`${totalNoCol}${matRowYes}`,'',32)+
-      cell(`${pctCol}${matRowYes}`,totalPercent,34,`IFERROR(${totalYesCol}${matRowYes}/(${totalYesCol}${matRowYes}+${totalNoCol}${matRowNo}),0)`),
-      26
-    );
-
-    matrixSheet.put(matRowNo,
-      cell(`A${matRowNo}`,'RESUMEN: NO COMPARTIERON',32)+
-      cell(`B${matRowNo}`,'',32)+
-      daySumsNo+
-      cell(`${totalYesCol}${matRowNo}`,'',32)+
-      cell(`${totalNoCol}${matRowNo}`,totalNo,33,`SUM(${totalNoCol}7:${totalNoCol}${matLastPerson})`)+
-      cell(`${pctCol}${matRowNo}`,'',32),
-      26
-    );
-
-    // Formato condicional en la matriz para Sí (verde) y No (rojo)
-    matrixSheet.rules.push(
-      `<conditionalFormatting sqref="${dateStartCol}7:${dateEndCol}${matLastPerson}">`+
-      `<cfRule type="cellIs" dxfId="0" priority="1" operator="equal"><formula>"Sí"</formula></cfRule>`+
-      `<cfRule type="cellIs" dxfId="1" priority="2" operator="equal"><formula>"No"</formula></cfRule>`+
-      `<cfRule type="expression" dxfId="2" priority="3"><formula>AND(${dateStartCol}7&lt;&gt;"Sí",${dateStartCol}7&lt;&gt;"No")</formula></cfRule>`+
-      `</conditionalFormatting>`
-    );
-
-    return {
-      styles,
-      sheets:[
-        {
-          name:'Por Área',
-          xml:areaSheet.output(areaTotalRow+5,{freeze:6,filter:`A6:G${areaTotalRow-1}`,tab:'1A1A1A'}),
-          last:`G${areaTotalRow+5}`,
-          repeat:6
-        },
-        {
-          name:'Por Persona',
-          xml:personSheet.output(personTotalRow+2,{freeze:6,freezeCol:2,filter:`A6:I${personTotalRow-1}`,tab:'0F5132'}),
-          last:`I${personTotalRow+2}`,
-          repeat:6
-        },
-        {
-          name:'REVISION DIARIA',
-          xml:matrixSheet.output(matRowNo+2,{freeze:6,freezeCol:2,landscape:true,tab:'084298'}),
-          last:`${lastMatrixCol}${matRowNo+2}`,
-          repeat:6
-        }
-      ]
-    };
+    const people=groups.flatMap(names).sort((a,b)=>a.area.localeCompare(b.area,'es')||a.nombre.localeCompare(b.nombre,'es'));
+    const dates=groups[0].dates;
+    if(meta.view==='person')return createPreview(people,dates,meta);
+    const summary={...totals(people),people:people.length};
+    return {styles,sheets:[areaSheet(groups,meta,summary),personSheet(people,meta,summary),matrixSheet(people,dates,meta,summary)]};
   }
-
   root.KJAFacebookExcelLayout={create};
 })(globalThis);
