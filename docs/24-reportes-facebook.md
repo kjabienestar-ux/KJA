@@ -49,23 +49,23 @@ El comienzo del sistema se lee de `asis_cierre_config.obligatorio_desde` (valor 
 
 ## Excel
 
-La descarga es un archivo `.xlsx` real, generado localmente en el navegador, sin servicios externos. Reemplaza el CSV que Excel podía abrir en una sola columna según su configuración regional. Respeta el filtro de área y crea solo dos pestañas: **Resumen** y **Detalle**. Se conservan período, actualización en hora de Lima, estado provisional y leyenda.
+El navegador genera el `.xlsx` localmente. La descarga general respeta el filtro de área y trae tres hojas. **Por Área** abre con indicadores del período y comparación con barras de cumplimiento. **Por Persona** muestra totales, exclusiones, porcentaje y nivel. **REVISION DIARIA** muestra cada fecha, el resultado o la causa de exclusión y los totales diarios. Desde la vista por persona se descarga una sola hoja, **Vista por persona**, que respeta el área, la búsqueda y el filtro de cumplimiento.
 
-Resumen presenta indicadores de personas y registros persona/día, comparación por área y porcentaje de registro con barras. Sus cifras se vinculan por fórmulas al Detalle, que reúne a todos los equipos en bloques continuos. Incluye fechas numéricas con formato de fecha, nombres como texto seguro, filas alternadas, ajuste de texto, verde para Sí y rojo para No mediante formato condicional. Los totales usan COUNTIF y SUM con resultados almacenados y recálculo al abrir. Se ocultan cuadrícula y encabezados de filas/columnas, se agrega margen blanco y se elimina la división vertical de paneles sobre el título. El Detalle conserva cinco filas fijas al desplazarse. Incluye áreas de impresión delimitadas, encabezados repetidos y filtro por área en el Resumen.
+Las hojas con resultados individuales usan una columna **Colaborador / Área** con el nombre en negrita y el área debajo. Los encabezados y la identidad quedan fijos al desplazarse en la matriz. La identidad también se repite al imprimir rangos de más de siete fechas. Las fechas se almacenan como valores de Excel. Los resultados Sí y No llevan texto y color. Un guion en el porcentaje y el nivel «Sin evaluar» distinguen las filas sin evaluaciones de un 0% con días evaluados. Los archivos conservan el período, la hora de actualización en Lima y el aviso provisional cuando corresponde.
 
-Este cambio de etiquetas y exportación no requiere nuevas migraciones SQL.
-
-## PDF completo y ranking
+## PDF completo, resumen y ranking
 
 «Descargar PDF completo» descarga directamente un PDF A4 horizontal, sin diálogo de impresión. Contiene el Detalle de **todas** las áreas del período consultado, aunque la vista esté filtrada a una sola área. El botón y su ayuda indican este alcance. El Excel conserva su comportamiento anterior y respeta el filtro.
 
 Las matrices muestran nombres, fechas, Sí/No y los motivos de exclusión, con totales diarios y colores. Para intervalos largos se distribuyen las fechas en bloques de hasta siete días, repitiendo nombres y encabezados. Cada página identifica el período, momento de consulta en Lima, estado provisional y número de página.
 
-Al final se agrega un ranking por **total de Sí de cada área**, de mayor a menor. Cada Sí es una persona con evidencia en una fecha, no un número de capturas ni un conteo verificable de publicaciones externas. Los empates comparten puesto (1, 1, 3); se ordenan alfabéticamente dentro del empate. Áreas sin días evaluados aparecen al final con «Sin evaluación». No se ordena por porcentaje ni se ajusta por tamaño del área. La última fila suma personas y total de Sí.
+El PDF abre con indicadores del período y una comparación por área que reúne personas, Sí, No, evaluados, porcentaje y ranking por **total de Sí**. Los empates comparten puesto (1, 1, 3) y se ordenan alfabéticamente. Las áreas sin días evaluados aparecen al final con un guion en puesto y porcentaje. El detalle añade Sí, No y cumplimiento por colaborador para las fechas del bloque mostrado. Cada Sí corresponde a una persona con evidencia en una fecha.
 
 La generación ocurre localmente con [jsPDF](https://github.com/parallax/jsPDF) y [AutoTable](https://github.com/simonbengtsson/jsPDF-AutoTable), versiones fijadas y licencias incluidas en `assets/js/vendor/`. Los archivos solo se cargan al solicitar un PDF. No se transmite información a terceros. Cambiar el período durante la carga cancela esa descarga; un error permite reintentar.
 
 ## Verificación
+
+La [ficha KJA-052](tasks/KJA-052.md) conserva las muestras del antes y después y las comprobaciones del formato de exportación de diciembre de 2026. Las comprobaciones de septiembre y noviembre que siguen corresponden a versiones anteriores.
 
 `node --test tests/facebook-report.test.mjs tests/facebook-pdf.test.mjs`: 21 pruebas. Además de cortes, matrices, filtros y permisos, verifican XLSX, fórmulas entre hojas, descarga PDF de todas las áreas, errores y consultas desactualizadas, ranking con empates, exclusiones y límites de las celdas en tablas largas. La revisión de PDF usó las bibliotecas reales: un corte ficticio de 3 páginas y un mensual ficticio de 37 páginas se renderizaron y validaron con PyMuPDF. Se inspeccionaron visualmente el corte completo y páginas representativas del mensual; se comprobaron automáticamente textos y límites de todas las páginas. Se corrigió un salto inicial que producía una página vacía en reportes grandes.
 

@@ -46,6 +46,12 @@ test('las seis vistas previas son ficticias y permiten explorar hojas sin consul
       tab.click();
       assert.equal(tab.getAttribute('aria-selected'),'true');
       assert.ok(dialog.querySelector('#reports-preview-panel').textContent.length > 50);
+      if (button.dataset.preview === 'facebook' && tab.dataset.sheet !== '0') {
+        assert.equal(dialog.querySelector('thead th').textContent,'Colaborador / Área');
+        const identity = dialog.querySelector('tbody th .preview-identity');
+        assert.equal(identity.querySelector('.preview-person').textContent,'Alex Torres');
+        assert.equal(identity.querySelector('small').textContent,'Marketing');
+      }
       hasSilhouette ||= !!dialog.querySelector('.preview-silhouette');
     }
     assert.ok(hasSilhouette);

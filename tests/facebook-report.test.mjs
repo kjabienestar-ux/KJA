@@ -208,16 +208,18 @@ test('Excel download is a real ZIP workbook, respects area filter and retains ex
   assert.match(matrixSheet,/No comparte ese día/);
   assert.match(personSheet,/Diseño/);
   assert.ok(!personSheet.includes('Salud'));
-  assert.match(personSheet,/t="inlineStr"><is><t xml:space="preserve">=SUM\(1,2\) &amp; &lt;José&gt;/);
+  assert.match(personSheet,/t="inlineStr"><is><r><rPr><b\/>.*?<t xml:space="preserve">=SUM\(1,2\) &amp; &lt;José&gt;\n<\/t><\/r><r>.*?<t xml:space="preserve">Diseño<\/t><\/r><\/is>/);
+  assert.match(matrixSheet,/<c r="A6"[^>]*>.*?Colaborador \/ Área/);
+  assert.match(matrixSheet,/<c r="A7"[^>]*>.*?=SUM\(1,2\)[^\n]*\n<\/t><\/r><r>.*?Diseño/);
   assert.match(matrixSheet,/state="frozen"/);
   assert.match(matrixSheet,/<conditionalFormatting/);
   assert.match(areaSheet,/<autoFilter/);
-  assert.match(areaSheet,/showGridLines="1"/);
+  assert.match(areaSheet,/showGridLines="0"/);
   assert.ok(!areaSheet.includes('Capturas'));
   assert.equal(get('fb-report-export').disabled,false);
 });
 
-test('workbook consolidates all areas into three executive sheets and uses visible gridlines with KPI cards',()=>{
+test('workbook consolidates all areas into three sheets with KPI cards and printable headings',()=>{
   const ctx=vm.createContext({TextEncoder,Intl,Date});vm.runInContext(layoutSource,ctx);vm.runInContext(excelSource,ctx);
   const dates=m.days('2026-09-01','2026-09-30');
   const group={area:'Área / con : caracteres inválidos y nombre largo',dates,persons:[{nombre:'Ana',cells:dates.map(()=>({value:'Sí'}))}],totals:dates.map(()=>({yes:1,no:0}))};
@@ -225,10 +227,11 @@ test('workbook consolidates all areas into three executive sheets and uses visib
   const names=[...files.get('xl/workbook.xml').matchAll(/<sheet name="([^"]+)"/g)].map(m=>m[1]);
   assert.deepEqual(names,['Por Área','Por Persona','REVISION DIARIA']);
   assert.match(files.get('xl/worksheets/sheet1.xml'),/PROVISIONAL/);
-  assert.match(files.get('xl/worksheets/sheet1.xml'),/showGridLines="1"/);
+  assert.match(files.get('xl/worksheets/sheet1.xml'),/showGridLines="0"/);
   assert.match(files.get('xl/worksheets/sheet1.xml'),/showRowColHeaders="1"/);
-  assert.match(files.get('xl/worksheets/sheet1.xml'),/COLABORADORES/);
+  assert.match(files.get('xl/worksheets/sheet1.xml'),/Cumplimiento por área/);
   assert.match(files.get('xl/workbook.xml'),/_xlnm.Print_Area/);
+  assert.match(files.get('xl/workbook.xml'),/&apos;REVISION DIARIA&apos;!\$A:\$A/);
 });
 
 test('summary links each area to its own totals and excludes unassigned days from percentages',()=>{
@@ -236,33 +239,22 @@ test('summary links each area to its own totals and excludes unassigned days fro
   const rows=[
     {id:1,nombre:'Ana',area:'Área A',fecha:'2026-09-16',estado:'con_evidencia'},
     {id:2,nombre:'Luis',area:'Área A',fecha:'2026-09-16',estado:'no_programado'},
-    {id:3,nombre:'José',area:'Área B',fecha:'2026-09-16',estado:'sin_evidencia'}
+    {id:3,nombre:'José',area:'Área B',fecha:'2026-09-16',estado:'sin_evidencia'},
+    {id:4,nombre:'María',area:'Área C',fecha:'2026-09-16',estado:'sin_inicio'}
   ];
   const files=unzipStored(ctx.KJAFacebookExcel.build(m.matrix(rows,'2026-09-16','2026-09-16'),{desde:'2026-09-16',hasta:'2026-09-16',generado_at:'2026-09-17T05:00:00Z',provisional:false}));
   const summary=files.get('xl/worksheets/sheet1.xml'),personSheet=files.get('xl/worksheets/sheet2.xml'),detail=files.get('xl/worksheets/sheet3.xml');
   const value=(sheet,ref)=>sheet.match(new RegExp(`<c r="${ref}"[^>]*>(.*?)<\\/c>`))[1];
-  // KPI cards en fila 5 de Por Área
-  assert.match(value(summary,'A5'),/<v>3<\/v>/); // Total 3 colaboradores
-  assert.match(value(summary,'B5'),/<v>2<\/v>/); // Total 2 evaluados
-  assert.match(value(summary,'C5'),/<v>1<\/v>/); // Con evidencia (Sí): 1
-  assert.match(value(summary,'D5'),/<v>1<\/v>/); // Sin evidencia (No): 1
-  assert.match(value(summary,'E5'),/<v>1<\/v>/); // No aplica / otros: 1
-  assert.match(value(summary,'F5'),/<v>2<\/v>/); // 2 áreas
-  assert.match(value(summary,'G5'),/Regular/);   // Estado general
-  // Tabla de áreas en fila 7 y 8
-  assert.match(value(summary,'B7'),/<v>2<\/v>/); // Área A tiene 2 colaboradores
-  assert.match(value(summary,'C7'),/<v>1<\/v>/); // Área A tiene 1 sí
-  assert.match(value(summary,'D7'),/<v>0<\/v>/); // Área A tiene 0 no
-  assert.match(value(summary,'E7'),/<v>1<\/v>/); // Área A total evaluados = 1
-  assert.match(value(summary,'F7'),/<v>1<\/v>/); // Área A % cumplimiento = 100%
-  assert.match(value(summary,'B8'),/<v>1<\/v>/); // Área B tiene 1 colaborador
-  assert.match(value(summary,'D8'),/<v>1<\/v>/); // Área B tiene 1 no
-  assert.match(value(summary,'E8'),/<v>1<\/v>/); // Área B total evaluados = 1
-  assert.match(value(summary,'F8'),/<v>0<\/v>/); // Área B % cumplimiento = 0%
+  for(const [ref,expected] of Object.entries({A6:0.5,B6:4,C6:1,D6:1,E6:2,F6:2,G6:3,B10:2,C10:1,D10:0,E10:1,F10:1,B11:1,D11:1,E11:1,F11:0,F12:'—',G12:'Sin evaluar'})){
+    assert.ok(value(summary,ref).includes(`<v>${expected}</v>`),ref);
+  }
+  assert.ok(value(personSheet,'G10').includes('<v>—</v>'));
+  assert.ok(value(detail,'B6').includes('<v>46281</v>'));
+  assert.ok(value(detail,'B13').includes('<v>0.5</v>'));
   // Matriz diaria formulas
-  assert.match(detail,/COUNTIF\(C\d+:C\d+,&quot;Sí&quot;\)/);
-  assert.match(detail,/COUNTIF\(C\d+:C\d+,&quot;No&quot;\)/);
-  assert.ok(detail.includes('xSplit="2"'));
+  assert.match(detail,/COUNTIF\(B\d+:B\d+,&quot;Sí&quot;\)/);
+  assert.match(detail,/COUNTIF\(B\d+:B\d+,&quot;No&quot;\)/);
+  assert.ok(detail.includes('xSplit="1"'));
 });
 
 test('person preview Excel preserves the visible columns, colors, zebra rows and daily totals',async()=>{
@@ -274,19 +266,19 @@ test('person preview Excel preserves the visible columns, colors, zebra rows and
   const sheet=files.get('xl/worksheets/sheet1.xml'),styles=files.get('xl/styles.xml');
   assert.match(files.get('xl/workbook.xml'),/name="Vista por persona"/);
   assert.equal(files.has('xl/worksheets/sheet2.xml'),false);
-  assert.match(sheet,/<c r="A1"[^>]*>.*?N°/);
-  assert.match(sheet,/<c r="B1"[^>]*>.*?Colaborador/);
-  assert.match(sheet,/<c r="C1"[^>]*>.*?Área/);
-  assert.match(sheet,/<c r="D1"[^>]*>.*?2026/);
-  assert.match(sheet,/<c r="D2" s="3"/); // Green on white.
-  assert.match(sheet,/<c r="D3" s="6"/); // Red on the alternate row.
-  assert.match(sheet,/<c r="E2" s="7"/); // Missing data remains explicit and muted.
-  assert.match(sheet,/COUNTIF\(D2:G2,&quot;Sí&quot;\)/);
-  assert.match(sheet,/TOTAL \(2 colaboradores\)/);
+  assert.match(sheet,/<c r="A6"[^>]*>.*?N.º/);
+  assert.match(sheet,/<c r="B6"[^>]*>.*?Colaborador \/ Área/);
+  assert.match(sheet,/<c r="B7"[^>]*>.*?Ana\n<\/t><\/r><r>.*?Diseño/);
+  assert.match(sheet,/<c r="C6"[^>]*><v>46275<\/v>/);
+  assert.match(sheet,/<c r="C7"[^>]*><is><t xml:space="preserve">Sí/);
+  assert.match(sheet,/<c r="C8"[^>]*><is><t xml:space="preserve">No/);
+  assert.match(sheet,/<c r="D7"[^>]*><is><t xml:space="preserve">Sin información/);
+  assert.match(sheet,/COUNTIF\(C7:F7,&quot;Sí&quot;\)/);
+  assert.match(sheet,/2 colaboradores/);
   assert.match(sheet,/1 \/ 1/);
-  assert.match(sheet,/xSplit="3" ySplit="1"/);
+  assert.match(sheet,/xSplit="2" ySplit="6"/);
   assert.match(sheet,/showGridLines="0"/);
-  for(const color of ['075565','F0F6F7','126451','A0273B','D6E4E7'])assert.ok(styles.includes(color));
+  for(const color of ['803828','FCF9F5','1D6042','902D32','E4D7CD'])assert.ok(styles.includes(color));
 });
 
 test('person preview Excel respects both area and search, including no-match searches',async()=>{
@@ -297,9 +289,9 @@ test('person preview Excel respects both area and search, including no-match sea
   get('fb-report-search').value='ANA';get('fb-report-search').oninput();
   get('fb-report-export').onclick();
   const files=unzipStored(await downloads[0].arrayBuffer()),sheet=files.get('xl/worksheets/sheet1.xml');
-  assert.match(sheet,/TOTAL \(1 colaboradores\)/);
+  assert.match(sheet,/>1 colaborador</);
   assert.ok(!sheet.includes('Juan')&&!sheet.includes('Ana Salud'));
-  assert.match(sheet,/Búsqueda: ANA/);
+  assert.match(sheet,/Búsqueda «ANA»/);
   get('fb-report-search').value='nadie coincide';
   get('fb-report-export').onclick();
   assert.equal(downloads.length,2); // Only the prior Blob and link.
