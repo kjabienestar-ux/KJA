@@ -6,6 +6,7 @@
   const el=id=>document.getElementById('marketing-'+id);
   const keys=['titulo','descripcion','publico','temario','modalidad','beneficios','detalles','telefono','correo','mensaje','facebook_url'];
   const optionKeys=['certificado','material','peru','vacantes'];
+  let readOnly=false;
   let id=null,imageURL='',busy=false,dirty=false,saved=false,locked=false,extraction=null,config={ia:false,facebook:false,puede_publicar:false},available=false;
   let isAdmin=false,adminScope='me',selectedAuthor='todos',teamAuthors=[];
   let shortLink='',shortFor='',automaticMessage='';
@@ -255,31 +256,32 @@
   function restoreOptions(options={}){optionKeys.forEach(k=>el('option-'+k).checked=options[k]===true)}
   function syncWhatsApp(){el('whatsapp-phone').value=el('telefono').value;el('whatsapp-message').value=el('mensaje').value}
   function sync(){
+    const cannotEdit=readOnly||locked;
     renderPhoneChoices();
     el('loading').hidden=!busy||(!analysisProgress&&typeof withActionLoader==='function');
-    el('file').disabled=busy;
-    ['mode-image','mode-text','source-text','organize'].forEach(k=>el(k).disabled=busy||locked);
-    el('analyze').disabled=busy||!id||(!config.ia&&!extraction)||locked;
+    el('file').disabled=busy||readOnly;
+    ['mode-image','mode-text','source-text','organize'].forEach(k=>el(k).disabled=busy||cannotEdit);
+    el('analyze').disabled=busy||!id||(!config.ia&&!extraction)||cannotEdit;
     el('analyze').textContent=extraction?'Generar copy con lectura guardada':'Analizar flyer y generar copy';
-    el('generate').disabled=busy||locked;
-    el('refresh-all').disabled=busy||locked||!id;
+    el('generate').disabled=busy||cannotEdit;
+    el('refresh-all').disabled=busy||cannotEdit||!id;
     el('refresh-all').textContent=busy?'Actualizando…':'Actualizar texto y enlace';
-    el('save').disabled=busy||!id||!el('copy').value.trim()||locked;
-    if(el('save-later'))el('save-later').disabled=busy||!id||locked;
-    el('publish').disabled=busy||!id||!el('copy').value.trim()||!el('checked').checked||!config.facebook||!config.puede_publicar||locked;
+    el('save').disabled=busy||!id||!el('copy').value.trim()||cannotEdit;
+    if(el('save-later'))el('save-later').disabled=busy||!id||cannotEdit;
+    el('publish').disabled=busy||!id||!el('copy').value.trim()||!el('checked').checked||!config.facebook||!config.puede_publicar||cannotEdit;
     el('copy-button').disabled=busy||!el('copy').value.trim();
     el('copy-ready').disabled=busy||!el('copy').value.trim();
     el('download').disabled=busy||!imageURL;
-    ['whatsapp-phone','whatsapp-message','update-link','apply-template','regenerate-message','refine-submit','refine-prompt'].forEach(k=>{const node=el(k);if(node)node.disabled=busy||locked||(k.startsWith('refine')&&!id);});
-    optionKeys.forEach(k=>el('option-'+k).disabled=busy||locked);
+    ['whatsapp-phone','whatsapp-message','update-link','apply-template','regenerate-message','refine-submit','refine-prompt'].forEach(k=>{const node=el(k);if(node)node.disabled=busy||cannotEdit||(k.startsWith('refine')&&!id);});
+    optionKeys.forEach(k=>el('option-'+k).disabled=busy||cannotEdit);
     el('facebook-status').textContent=config.facebook?(config.puede_publicar?'Puedes publicar un post nuevo en '+config.pagina+'.':'Tu cuenta puede preparar el texto, pero no publicar directamente.'):'La publicación directa está pendiente de conectar Facebook. Puedes copiar el texto y descargar el flyer para actualizarlo en Facebook.';
     el('new').disabled=busy;
     el('retry').disabled=busy;
     ['tab-prepare','back-prepare','back-data','return-review'].forEach(k=>el(k).disabled=busy);
     ['tab-publish','to-publish'].forEach(k=>el(k).disabled=busy||!el('copy').value.trim());
     el('tab-review').disabled=busy||!el('copy').value.trim();
-    keys.forEach(k=>el(k).disabled=busy||locked);
-    el('copy').disabled=busy||locked;el('checked').disabled=busy||locked;
+    keys.forEach(k=>el(k).disabled=busy||cannotEdit);
+    el('copy').disabled=busy||cannotEdit;el('checked').disabled=busy||cannotEdit;
     document.querySelectorAll('[data-marketing-draft]').forEach(b=>b.disabled=busy);
     document.querySelectorAll('.marketing-history-delete').forEach(button=>{
       button.disabled=busy||button.dataset.deletable!=='true';
@@ -330,6 +332,7 @@
     el('text-method').hidden=!manual;el('image-method').hidden=manual;
   }
   async function call(accion,values={}){
+    if(readOnly&&!['estado','listar','cargar'].includes(accion))throw new Error('Tu cuenta tiene permiso de lectura.');
     const {data:result,error}=await db.functions.invoke('marketing-publicaciones',{body:{accion,...values}});
     if(error){let detail;try{detail=await error.context?.json()}catch{}throw new Error(KJAMarketing.serviceError(error,detail))}
     if(result?.error)throw new Error(result.error);
@@ -445,7 +448,7 @@
       trash.dataset.deletable=String(['borrador','publicado'].includes(row.estado));
       trash.disabled=busy||trash.dataset.deletable!=='true';
       trash.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="marketing-trash-lid" d="M4 7h16M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="m6 7 .8 12a2 2 0 0 0 2 1.9h6.4a2 2 0 0 0 2-1.9L18 7"/><path d="M10 11v6M14 11v6"/></svg>';
-      trash.onclick=()=>requestDeletion(row.id,title.textContent,trash);item.className='marketing-history-entry';item.append(trash);
+      trash.onclick=()=>requestDeletion(row.id,title.textContent,trash);item.className='marketing-history-entry';if(!readOnly)item.append(trash);
     });
   }
   async function history(append=false){
@@ -518,7 +521,7 @@
     });
   }
   async function open(){
-    if(!PUBLICACIONES_HABILITADAS||!available)return;
+    if(!PUBLICACIONES_HABILITADAS||!available||(typeof panelPermite==='function'&&!panelPermite('marketing')))return;
     window.KJAMarketingTeam?.refresh();
     paintShell('marketing');closeMenu();
     await run(async()=>{
@@ -542,6 +545,8 @@
       const {data:permission,error}=await db.rpc('marketing_permiso');
       available=!error&&!!permission?.acceso;
       isAdmin=!error&&Boolean(permission?.administrar);
+      readOnly=permission?.editar===false;
+      el('new').hidden=readOnly;
       document.getElementById('nav-marketing').hidden=!available;
       if(el('scope-container'))el('scope-container').hidden=!isAdmin;
       if(el('scope-me'))el('scope-me').setAttribute('aria-selected','true');

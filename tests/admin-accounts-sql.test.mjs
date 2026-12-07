@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
 export const uid=n=>`00000000-0000-0000-0000-${String(n).padStart(12,'0')}`;
-const migration=fs.readFileSync('supabase/migrations/20261113162057_cuentas_administrativas_kja037.sql','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261113150435_cuentas_administrativas_kja037.sql','utf8');
 export async function fixture(){
  const db=new PGlite();
  await db.exec(`create role anon;create role authenticated;create role service_role;
@@ -154,5 +154,33 @@ test('existing PIN sessions keep their area role and never become superadmin',as
   await as(db,1,'service_role');await db.query("insert into asis_perfiles(id,nombre,nivel,acceso_panel) values($1,'PIN','lider',false)",[uid(7)]);
   await db.query("insert into dash_sesiones(session_id,perfil_id,vence_at) values($1,$2,now()+interval '1 hour')",[uid(107),uid(7)]);
   await as(db,7);assert.deepEqual((await db.query('select dash_nivel() nivel,dash_sesion_vigente() sesion,dash_es_superadmin() superadmin,asis_es_miembro() panel')).rows[0],{nivel:'lider',sesion:true,superadmin:false,panel:false});
+ }finally{await db.close();}
+});
+
+test('apartados administrados por cuenta, vigentes en la misma sesión',async()=>{
+ const db=await fixture();
+ try{
+  await db.exec(fs.readFileSync('supabase/migrations/20261207120000_apartados_administrativos.sql','utf8'));
+  const permisos=async()=> (await db.query('select asis_es_miembro() gestion,rec_es_admin() reclutamiento,dash_zoom_gestiona() zoom,dash_gestiona_certificados() cert,marketing_permiso() marketing')).rows[0];
+  async function guardar(apartados,rol='direccion',actor=1,target=3){
+   await as(db,actor,'service_role');
+   return db.query('select dash_admin_cuenta_apartados($1,$2,$3,$4,$5)',[uid(actor),uid(actor+100),'editar',{id:uid(target),nombre:'Prueba local',rol,apartados,motivo:'Prueba de permisos'},uid(++seq)]);
+  }
+  await as(db,3);assert.equal((await permisos()).gestion,true);
+  await assert.rejects(guardar(['marketing'],'direccion',3),/permiso|superadmin/i);
+  await assert.rejects(guardar(['marketing'],'direccion',1,2),/titular/);
+  await guardar(['marketing'],'visor');
+  await as(db,3);const solo=await permisos();
+  assert.deepEqual([solo.gestion,solo.reclutamiento,solo.zoom,solo.cert],[false,false,false,false]);
+  assert.equal(solo.marketing.acceso,true);assert.equal(solo.marketing.editar,false);assert.equal(solo.marketing.publicar,false);
+  const boot=(await db.query('select dash_arranque() d')).rows[0].d;
+  assert.equal(boot.acceso.acceso_panel,true);assert.deepEqual(boot.acceso.apartados,['marketing']);
+  await assert.rejects(db.query('select dash_ranking_mes(current_date)'),/Dirección/);
+  await as(db,1);const rows=(await db.query('select dash_admin_cuentas() d')).rows[0].d.cuentas;
+  assert.deepEqual(rows.find(p=>p.id===uid(3)).apartados,['marketing']);
+  await guardar(['zoom','cert-cuentas','reclutamiento']);
+  await as(db,3);const admin=await permisos();assert.deepEqual([admin.gestion,admin.reclutamiento,admin.zoom,admin.cert,admin.marketing.acceso],[false,true,true,true,false]);
+  await assert.rejects(guardar(['invalido']),/constraint/);
+  await guardar([]);await as(db,3);assert.equal((await permisos()).zoom,false);
  }finally{await db.close();}
 });

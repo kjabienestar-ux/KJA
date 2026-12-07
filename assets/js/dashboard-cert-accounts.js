@@ -1,5 +1,5 @@
 let CERT_ACCOUNTS={rows:[],collaborators:[],linksReady:false,busy:false,loaded:false,request:0};
-function certAccountsAllowed(){return APP.identity.isSystem&&APP.access.rol==='direccion'&&APP.access.acceso_panel;}
+function certAccountsAllowed(){return (!Array.isArray(APP.access.apartados)||APP.access.apartados.includes('cert-cuentas'))&&(APP.access.sistemasPanel??APP.identity.isSystem)&&APP.access.rol==='direccion'&&APP.access.acceso_panel;}
 function certAccountsMessage(message){$('cert-accounts-message').textContent=message||'';}
 async function loadCertificateAccounts(){
  if(!certAccountsAllowed()||CERT_ACCOUNTS.busy)return;
