@@ -157,7 +157,8 @@ test('navegación directa a gestión Zoom rechaza participante y líder antes de
  let painted=[],messages=[],loads=0;
  const APP={identity:{hasPersonal:!admin,isLeader:!admin,isSystem:admin},access:{rol:admin?'direccion':'visor',acceso_panel:admin}};
  const context=vm.createContext({APP,toast:text=>messages.push(text),paintShell:view=>painted.push(view),closeMenu(){},window:{KJAZoom:{load:()=>loads++}}});
- vm.runInContext(goView+";goView('zoom');",context);
+ const panelPermite=dashboard.slice(dashboard.indexOf('function panelPermite('),dashboard.indexOf('async function openPortal('));
+ vm.runInContext(panelPermite+goView+";goView('zoom');",context);
  assert.deepEqual(painted,admin?['zoom']:[]);assert.equal(loads,admin?1:0);assert.equal(messages.length,admin?0:1);
  }
 });

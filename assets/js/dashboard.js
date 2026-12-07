@@ -792,7 +792,7 @@ function primeCachedShell(session,fallback){
     const cached=JSON.parse(localStorage.getItem(SHELL_KEY)||'null');
     if(cached?.uid===session?.user?.id&&['inicio','equipo','gestion'].includes(cached.view))view=cached.view;
   }catch(e){}
-  if(!['inicio','equipo','gestion'].includes(view))return;
+  if(!['inicio','equipo'].includes(view))return;
   APP.sessionUid=session?.user?.id||'';
   if(view!=='gestion'){
     APP.identity.hasPersonal=true;
@@ -800,8 +800,7 @@ function primeCachedShell(session,fallback){
     $('mobile-action-mark')?.classList.add('daily-close-pending');
   }
   paintShell(view);
-  if(view==='gestion'){$('nav-gestion').hidden=false;$('admin-nav-divider').hidden=false}
-  else if(view==='equipo'){$('nav-equipo').hidden=false;$('team-nav-divider').hidden=false}
+  if(view==='equipo'){$('nav-equipo').hidden=false;$('team-nav-divider').hidden=false}
   else if(view==='inicio'){$('personal-nav-divider').hidden=false;$('nav-inicio').hidden=false;$('nav-asistencia').hidden=false;}
   $('access').hidden=true; $('portal').hidden=false;
   hideBoot();
@@ -830,6 +829,9 @@ async function loadAccessBootstrap(session){
   return {data:inicioRes.data,error:inicioRes.error||accessRes.error,access:accessRes.data};
 }
 
+function panelPermite(view){
+  return !APP.access.acceso_panel||!Array.isArray(APP.access.apartados)||APP.access.apartados.includes(view);
+}
 async function openPortal(activeSession,bootstrap=null){
   const session=activeSession||(await accessWithDeadline(db.auth.getSession())).data.session;
   resetAdminAttendanceView();
@@ -850,7 +852,7 @@ async function openPortal(activeSession,bootstrap=null){
   APP.inicio=data;
   APP.cierre=null;APP.dailyCloseResolved=false;APP.dailyCloseGeneration++;APP.dailyCloseRequest=null;
   resetDailyCloseUi();
-  APP.access={rol:access?.rol||'visor',acceso_panel:!!access?.acceso_panel};
+  APP.access={rol:access?.rol||'visor',acceso_panel:!!access?.acceso_panel,apartados:access?.apartados??null,sistemasPanel:access?.sistemas_panel};
   // El permiso es independiente de Sistemas; el servidor lo resuelve en cada arranque.
   APP.access.superadmin=access?.superadmin===true;
   window.KJAAdminAccounts?.bootstrap(APP.access.superadmin);
@@ -877,7 +879,7 @@ async function openPortal(activeSession,bootstrap=null){
     ['personal-nav-divider','nav-inicio','nav-asistencia','team-nav-divider','nav-equipo'].forEach(id=>{
       const el=$(id); if(el) el.hidden=true;
     });
-    $('nav-gestion').hidden=false;
+    $('nav-gestion').hidden=!panelPermite('gestion');
     $('admin-nav-divider').hidden=false;
   }else{
     ['personal-nav-divider','nav-inicio','nav-asistencia'].forEach(id=>{
@@ -890,7 +892,7 @@ async function openPortal(activeSession,bootstrap=null){
   }
   syncRecruitmentNavigation();
   $('mobile-action-team').hidden=!APP.identity.isLeader;
-  $('mobile-action-admin').hidden=!APP.access.acceso_panel;
+  $('mobile-action-admin').hidden=!APP.access.acceso_panel||!panelPermite('gestion');
   syncMobileQuickGrid();
   $('admin-role-chip').textContent=({direccion:'Dirección',editor:'Encargado(a)',visor:'Solo lectura'}[APP.access.rol]||APP.access.rol);
   const deviceModule=$('admin-device-module'); if(deviceModule)deviceModule.hidden=APP.access.rol!=='direccion';
@@ -900,7 +902,7 @@ async function openPortal(activeSession,bootstrap=null){
   $('admin-ranking-tab').hidden=APP.access.rol!=='direccion';
   $('admin-facebook-tab').hidden=APP.access.rol!=='direccion';
   const managesRoles=APP.identity.isSystem&&APP.access.rol==='direccion'&&APP.access.acceso_panel;
-  $('nav-cert-cuentas').hidden=!managesRoles;
+  $('nav-cert-cuentas').hidden=!(APP.access.sistemasPanel??APP.identity.isSystem)||APP.access.rol!=='direccion'||!APP.access.acceso_panel||!panelPermite('cert-cuentas');
   $('admin-roles-tab').hidden=!managesRoles; const rolesModule=$('admin-roles-module'); if(rolesModule)rolesModule.hidden=!managesRoles;
   if(c){ renderHome(); renderProfile(); }
   else if(APP.access.acceso_panel){
@@ -913,7 +915,7 @@ async function openPortal(activeSession,bootstrap=null){
     $('rail-schedule-list').innerHTML='<p class="rail-empty">Esta cuenta no está vinculada a una jornada personal.</p>';
     $('rail-rate-note').textContent='Consulta el estado desde Mi equipo';
   }
-  const initialView=APP.access.acceso_panel?'gestion':c?'inicio':APP.identity.isLeader?'equipo':'inicio';
+  const initialView=APP.access.acceso_panel?(panelPermite('gestion')?'gestion':!$('nav-reclutamiento').hidden?'reclutamiento':!$('nav-cert-cuentas').hidden?'cert-cuentas':'perfil'):c?'inicio':APP.identity.isLeader?'equipo':'inicio';
   const initialLoad=goView(initialView);
   try{localStorage.setItem(SHELL_KEY,JSON.stringify({uid:session?.user?.id||'',view:initialView}))}catch(e){}
   $('portal').hidden=false; $('portal').inert=false; $('portal').removeAttribute('aria-hidden');
@@ -926,7 +928,11 @@ async function openPortal(activeSession,bootstrap=null){
   setTimeout(()=>{
     if(APP.sessionUid!==startupUser||$('portal').hidden)return;
     const launch=task=>Promise.resolve().then(task).catch(()=>{});
-    launch(()=>window.KJAMarketingPortal?.init());
+    launch(async()=>{
+      await window.KJAMarketingPortal?.init();
+      if(startupUser===APP.sessionUid&&initialView==='perfil'&&APP.view==='perfil'&&!$('nav-marketing').hidden)
+        await window.KJAMarketingPortal?.open();
+    });
     launch(()=>window.KJAZoom?.init());
   },250);
   startMarkSync();
@@ -3000,7 +3006,7 @@ function withAdminSkeleton(section,fetchFn,options={}){
 
 async function showAdminSection(section){
   if(section!=='lista'){window.kjaListDatePicker?.close();window.kjaListAreaPicker?.close();}
-  if(!APP.access.acceso_panel)return;
+  if(!APP.access.acceso_panel||!panelPermite('gestion'))return;
   if(APP.adminSection==='seguimiento'&&section!=='seguimiento'&&window.KJASeguimiento?.canLeave()===false)return;
   if(section==='marcado'&&APP.access.rol!=='direccion'){toast('Acceso y marcado está reservado a Dirección.',true);section='overview'}
   if(section==='control'&&APP.access.rol!=='direccion'){toast('El control diario está reservado a Dirección.',true);section='overview'}
@@ -3541,18 +3547,19 @@ async function saveAdminState(personId,state,remove){
 }
 
 function syncRecruitmentNavigation(){
-  const canRecruit=APP.access.acceso_panel&&APP.access.rol==='direccion';
+  const canRecruit=APP.access.acceso_panel&&panelPermite('reclutamiento')&&APP.access.rol==='direccion';
   ['nav-reclutamiento','mobile-action-reclutamiento','admin-recruitment-tab','admin-recruitment-module'].forEach(id=>{if($(id))$(id).hidden=!canRecruit;});
   if(canRecruit)void window.kjaRecruitment?.refresh?.();
   else window.kjaRecruitment?.clear?.();
 }
 
 function goView(view){
+  if(['gestion','marketing','zoom','reclutamiento','cert-cuentas'].includes(view)&&!panelPermite(view)){toast('Tu cuenta no tiene acceso a este apartado.',true);return;}
   if(view==='admin-cuentas'&&!APP.access.superadmin){toast('Esta sección está reservada a los dos superadministradores.',true);return;}
   if(view==='reclutamiento'&&!(APP.access.acceso_panel&&APP.access.rol==='direccion')){toast('Reclutamiento está reservado a Dirección.',true);return;}
   if(view==='marketing'&&$('nav-marketing').hidden)return;
-  if(view==='zoom'&&!(APP.identity.isSystem&&APP.access.rol==='direccion'&&APP.access.acceso_panel)){toast('La gestión de Zoom está reservada a Sistemas. Usa el botón flotante para unirte.',true);return;}
-  if(view==='cert-cuentas'&&!(APP.identity.isSystem&&APP.access.rol==='direccion'&&APP.access.acceso_panel)){toast('Esta sección está reservada a Dirección y Sistemas.',true);return;}
+  if(view==='zoom'&&!((APP.access.sistemasPanel??APP.identity.isSystem)&&APP.access.rol==='direccion'&&APP.access.acceso_panel)){toast('La gestión de Zoom está reservada a Sistemas. Usa el botón flotante para unirte.',true);return;}
+  if(view==='cert-cuentas'&&!((APP.access.sistemasPanel??APP.identity.isSystem)&&APP.access.rol==='direccion'&&APP.access.acceso_panel)){toast('Esta sección está reservada a Dirección y Sistemas.',true);return;}
   if(view==='gestion'&&!APP.access.acceso_panel){toast('Esta cuenta no tiene acceso administrativo.',true);return;}
   if((['inicio','asistencia'].includes(view)||(view==='perfil'&&!APP.access.acceso_panel))&&!APP.identity.hasPersonal){toast('Esta cuenta no está vinculada a un perfil personal.',true);return;}
   if(view==='equipo'&&!APP.identity.isLeader){toast('Mi equipo está reservado al líder y a los co-líderes técnicos del área.',true);return;}

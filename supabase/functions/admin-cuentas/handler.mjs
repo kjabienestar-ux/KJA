@@ -21,7 +21,9 @@ export function createHandler({createClient,env}){
    const raw=await req.text();if(raw.length>8192)return reply({error:'Solicitud demasiado extensa.'},413);
    let body;try{body=JSON.parse(raw);}catch{return reply({error:'Solicitud no válida.'},400);}
    if(!body||typeof body!=='object')return reply({error:'Solicitud no válida.'},400);
-   const action=body.action,operation=body.operation;
+   const scoped=['crear_apartados','editar_apartados'].includes(body.action);
+   if(scoped&&(!Array.isArray(body.apartados)||body.apartados.length>5||body.apartados.some(key=>!['gestion','marketing','reclutamiento','zoom','cert-cuentas'].includes(key))))return reply({error:'Revisa los apartados seleccionados.'},400);
+   const action=scoped?body.action.split('_')[0]:body.action,operation=body.operation;
    const admin=createClient(url,env('SUPABASE_SERVICE_ROLE_KEY'),{auth:{persistSession:false,autoRefreshToken:false}});
    const recordFailure=async(action,target)=>{
     try{await admin.rpc('dash_admin_cuenta_fallo',{p_actor:actor.id,p_sesion:sid,p_accion:action,
@@ -29,7 +31,7 @@ export function createHandler({createClient,env}){
      p_motivo:typeof body.motivo==='string'?body.motivo.slice(0,300):'Operación no completada'});}catch{}
    };
    const run=async(accion,datos)=>{
-    const r=await admin.rpc('dash_admin_cuenta_operar',{p_actor:actor.id,p_sesion:sid,p_accion:accion,p_datos:datos,p_operacion:operation});
+    const r=await admin.rpc(scoped?'dash_admin_cuenta_apartados':'dash_admin_cuenta_operar',{p_actor:actor.id,p_sesion:sid,p_accion:accion,p_datos:scoped?{...datos,apartados:body.apartados}:datos,p_operacion:operation});
     if(r.error){await recordFailure(accion,datos.id);throw Object.assign(Error(r.error.message||'No se pudo completar la operación.'),{status:r.error.code==='42501'?403:409});}
     return r.data;
    };
