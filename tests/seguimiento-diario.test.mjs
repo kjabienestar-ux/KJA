@@ -138,18 +138,42 @@ test('changing dates ignores late data and leaves the original date untouched',a
   assert.match(h.w.document.getElementById('seg-subtitle').textContent,/27 de octubre/);
   assert.equal(h.w.document.getElementById('admin-close-date').value,'2026-10-01');
 });
-test('review retains selected delivery after saving and advances only with explicit next action',async()=>{
+test('al aprobar pasa a la siguiente evidencia y, sin pendientes, al siguiente colaborador con revisiones',async()=>{
   const h=setup();await h.load();await h.click('[data-seg="person"][data-person="1"]');
+  const title=()=>h.w.document.getElementById('seg-case-title').textContent,heading=()=>h.root.querySelector('.seg-file-heading').textContent,notice=()=>h.w.document.getElementById('seg-message').textContent;
+  const reviewed=()=>h.calls.filter(c=>c.name==='dash_admin_revisar_entrega').map(c=>c.args.p_entrega);
   assert.equal(h.signed.length,2);assert.ok(h.signed.every(c=>c.seconds===900));
-  await h.click('[data-seg="approve"]');
+  await h.click('[data-seg="approve"]');await h.tick();
   const mutation=h.calls.find(c=>c.name==='dash_admin_revisar_entrega');
   assert.deepEqual(JSON.parse(JSON.stringify(mutation.args)),{p_entrega:11,p_estado:'aprobada',p_nota:null});
-  assert.match(h.root.querySelector('.seg-file-heading').textContent,/RPE del día/);
-  assert.equal(h.root.querySelector('[data-seg="approve"]'),null);
-  assert.equal(h.w.document.getElementById('seg-case-title').textContent,'María Díaz');
+  assert.equal(title(),'María Díaz');assert.match(heading(),/Facebook/,'misma persona, siguiente evidencia');
+  assert.ok(h.root.querySelector('[data-seg="approve"]'));assert.match(notice(),/Siguiente por revisar: Facebook/);
+  await h.click('[data-seg="approve"]');await h.tick();
+  assert.deepEqual(reviewed(),[11,12]);
+  assert.equal(title(),'Gloria Pérez','siguiente colaborador del listado con evidencias por revisar');
+  assert.match(heading(),/Facebook/);assert.ok(h.root.querySelector('[data-seg="approve"]'));
+  assert.match(notice(),/Evidencias de María Díaz revisadas\. Ahora: Gloria Pérez/);
+  await h.click('[data-seg="approve"]');await h.tick();
+  assert.deepEqual(reviewed(),[11,12,31]);
+  assert.equal(title(),'Gloria Pérez','sin más pendientes se queda en el caso');
+  assert.equal(h.root.querySelector('[data-seg="approve"]'),null);assert.match(notice(),/no quedan otras en este listado/);
+});
+test('el botón Siguiente evidencia sigue disponible y solicitar corrección no avanza',async()=>{
+  const h=setup();await h.load();await h.click('[data-seg="person"][data-person="1"]');
   await h.click('[data-seg="next-evidence"]');
   assert.match(h.root.querySelector('.seg-file-heading').textContent,/Facebook/);
-  assert.ok(h.root.querySelector('[data-seg="approve"]'));
+  h.w.document.getElementById('seg-note').value='Falta la captura completa';h.w.document.getElementById('seg-note').dispatchEvent(new h.w.Event('input',{bubbles:true}));
+  await h.click('[data-seg="observe"]');await h.tick();
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls.find(c=>c.name==='dash_admin_revisar_entrega').args)),{p_entrega:12,p_estado:'observada',p_nota:'Falta la captura completa'});
+  assert.equal(h.w.document.getElementById('seg-case-title').textContent,'María Díaz');
+  assert.match(h.root.querySelector('.seg-file-heading').textContent,/Facebook/,'la corrección se queda en la misma evidencia');
+});
+test('al terminar una persona respeta los filtros del listado',async()=>{
+  const h=setup();await h.load();await h.input('María');
+  await h.click('[data-seg="person"][data-person="1"]');
+  await h.click('[data-seg="approve"]');await h.tick();await h.click('[data-seg="approve"]');await h.tick();
+  assert.equal(h.w.document.getElementById('seg-case-title').textContent,'María Díaz','Gloria no está en el listado filtrado');
+  assert.match(h.w.document.getElementById('seg-message').textContent,/no quedan otras en este listado/);
 });
 test('correction needs a note; closed non-Facebook cannot be corrected',async()=>{
   const h=setup();await h.load();await h.click('[data-seg="person"][data-person="1"]');await h.click('[data-seg="observe"]');

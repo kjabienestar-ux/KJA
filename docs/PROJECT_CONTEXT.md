@@ -1,5 +1,7 @@
 # KJA — contexto vigente
 
+[KJA-057](tasks/KJA-057.md) · REVISAR. Seguimiento diario: al aprobar una evidencia pasa a la siguiente y, sin pendientes, al siguiente colaborador; rama local `seguimiento-aprobar-siguiente` sin push.
+
 [KJA-055](tasks/KJA-055.md) · REVISAR. Selector de apartados por cuenta y validación en Supabase. Pendientes integración y activación.
 
 [KJA-054](tasks/KJA-054.md) · REVISAR. Contactos personales retirados de las páginas y scripts del sitio en `codex/retirar-numero-personal`. 54 pruebas aprobadas. Pendiente de integración y verificación en producción.

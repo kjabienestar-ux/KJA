@@ -376,10 +376,35 @@
     if(media)media.onerror=()=>{gallery.innerHTML='<div class="seg-empty"><p>No se pudo cargar el archivo.</p>'+button('media-retry','Renovar acceso')+'</div>'};
     controls.innerHTML=button('file-prev','‹','seg-icon','aria-label="Archivo anterior" '+(!S.file?'disabled':''))+'<div class="seg-thumbnails">'+S.signed.map((f,index)=>button('file',((!f.archived&&(String(f.mime||'').startsWith('image/')||/\\.(jpe?g|png|webp)$/i.test(f.path||'')))?'<img src="'+esc(f.url)+'" alt="" loading="lazy">':icon('file'))+'<small>'+(index+1)+'</small>','seg-thumb '+(index===S.file?'is-active':''),'data-index="'+index+'" aria-label="Ver archivo '+(index+1)+'" aria-pressed="'+String(index===S.file)+'"')).join('')+'</div>'+button('file-next','›','seg-icon','aria-label="Archivo siguiente" '+(S.file===S.signed.length-1?'disabled':''))+'<div class="seg-file-index"><span>Archivo '+(S.file+1)+' de '+S.signed.length+'</span>'+(file.archived?'':'<a href="'+esc(file.url)+'" target="_blank" rel="noopener" class="seg-button">'+icon('expand')+' Ampliar archivo</a>')+'</div>';
   }
+  // Entrega por revisar: la última versión de un requisito, completa y sin revisión.
+  const awaitingReview=entry=>entry.delivery?.revision_estado==='pendiente'&&entry.delivery?.estado==='completo';
+  /* Tras aprobar: abre la siguiente evidencia por revisar de la misma persona (en el orden de sus pestañas) y, si no
+     queda ninguna, al siguiente colaborador del listado que tenía a la vista con evidencias por revisar. */
+  async function advanceAfterApproval(personId,approvedKey,order){
+    if(!current()||!S.snapshot.reviewOk||S.person!==personId)return false;
+    const row=selected();if(!row)return false;
+    const entries=deliveriesFor(row),at=entries.findIndex(e=>e.key===approvedKey);
+    const next=[...entries.slice(at+1),...entries.slice(0,Math.max(at,0))].find(awaitingReview);
+    // El aviso se repite junto a los botones de decisión, que siguen a la vista aunque la página esté desplazada.
+    const notify=text=>{message(text,'success');const status=$s('action-status');if(status)status.textContent=text;};
+    if(next){
+      S.requirement=next.key;S.delivery=next.delivery.id;S.file=0;S.note='';
+      await renderDetail();$s('case-title')?.focus({preventScroll:true});
+      notify('Evidencia aprobada. Siguiente por revisar: '+next.title+'.');return true;
+    }
+    const visible=rows().map(r=>String(r.colaborador_id)),from=order.indexOf(personId);
+    const sequence=[...order.slice(from+1),...order.slice(0,Math.max(from,0)),...visible.filter(id=>!order.includes(id))];
+    const target=sequence.map(id=>S.snapshot.rows.find(r=>String(r.colaborador_id)===id)).find(r=>r?.person&&String(r.colaborador_id)!==personId&&deliveriesFor(r).some(awaitingReview));
+    if(!target){notify('Evidencia aprobada. '+row.colaborador+' no tiene más evidencias por revisar y no quedan otras en este listado.');return false;}
+    await openPerson(target.colaborador_id);
+    notify('Evidencias de '+row.colaborador+' revisadas. Ahora: '+target.colaborador+'.');return true;
+  }
   async function decide(value){
     const d=activeDelivery(),person=selected(),owner=sessionKey();
     if(!valid()||S.snapshot.partial||S.busy||!isDirection()||!S.snapshot.canReview||!d||d.estado!=='completo'||d.revision_estado!=='pendiente')return;
     const entry=activeEntry(person);if(String(entry?.delivery?.id)!==String(d.id))return;
+    // Orden del listado antes de guardar: al aprobar, el colaborador puede salir de la bandeja actual.
+    const order=rows().map(r=>String(r.colaborador_id)),personId=String(person.colaborador_id),approvedKey=entry.key;
     const note=S.note.trim();
     if(value==='observada'&&(d.jornada_cerrada&&d.requisito!=='comparticiones'||note.length<3)){
       if(note.length<3)$s('note')?.setAttribute('aria-invalid','true');
@@ -397,6 +422,8 @@
       const refreshed=await load({quiet:true,afterSave:true});
       if(owner!==sessionKey())return;
       message(already?'La entrega ya estaba revisada. Se actualizó su estado.':(value==='aprobada'?'Evidencia aprobada.':'Corrección solicitada.')+(refreshed?'':' El guardado se confirmó; no se pudo actualizar el resumen.'),refreshed?'success':'error');
+      // Solo se avanza con datos recién actualizados; la corrección se queda en el caso para seguir revisándolo.
+      if(value==='aprobada'&&saved&&refreshed)await advanceAfterApproval(personId,approvedKey,order);
     }catch(error){
       if(owner!==sessionKey())return;
       const reasons={sin_permiso:'Tu cuenta no tiene permiso para revisar.',jornada_cerrada:'La jornada ya está cerrada. Actualiza el caso.',nota:'Revisa la observación antes de enviarla.'};
