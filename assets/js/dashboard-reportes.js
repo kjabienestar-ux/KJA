@@ -18,7 +18,7 @@
   }
 
   function utpPresencial(person) {
-    const name = String(person.institucion || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+    const name = String(person.institucion || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
     const utp = /\butp\b|universidad tecnologica del peru/.test(name);
     const schedule = person.horario_vigente || person.horario_semanal || {};
     return person.activo && utp && /\blima centro\b/.test(name) && Object.values(schedule).some(day => day?.mod === 'presencial');
@@ -41,6 +41,13 @@
 
   const empty = message => Object.assign(Error(message), {code: 'EMPTY'});
 
+  // Título y alcance del Excel de asistencia de cada reporte.
+  const BRANDED = {
+    utp: {title: 'UTP Lima Centro · presencial', scope: 'Sede UTP Lima Centro · '},
+    faltas: {title: 'Colaboradores con faltas', scope: 'Solo quienes registran faltas · '},
+    individual: {title: 'Asistencia y evidencias', scope: 'Colaboradores seleccionados · ', evidence: true}
+  };
+
   // Faltas, UTP y Asistencia y evidencias reutilizan la consulta de asistencia de cada colaborador.
   function attendanceRun(type) {
     return async ({from, to, format, people: selected, progress, isCurrent}) => {
@@ -61,7 +68,10 @@
         buildFocusedAttendancePdf(bundle).save(name);
         return {saved: true, name, detail};
       }
-      return {content: KJAInternExcel.buildFocused(bundle), type: XLSX, name: 'KJA_' + type + '_' + range.from + '_' + range.to + '.xlsx', detail};
+      // Los tres usan el diseño de Comparticiones de Facebook; Asistencia y evidencias agrega sus archivos al Detalle diario.
+      const book = BRANDED[type];
+      const content = KJAAttendanceBrandExcel.build(bundle, {title: book.title, scope: book.scope + detail, today: isoLima(), evidence: book.evidence});
+      return {content, type: XLSX, name: 'KJA_' + type + '_' + range.from + '_' + range.to + '.xlsx', detail};
     };
   }
 

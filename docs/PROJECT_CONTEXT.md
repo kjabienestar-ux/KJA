@@ -1,5 +1,6 @@
 # KJA — contexto vigente
 
+[KJA-056](tasks/KJA-056.md) · REVISAR. Excel de UTP, Faltas y Asistencia y evidencias con la estética de Comparticiones de Facebook (cuatro hojas), rama local `utp-excel` sin push; ejemplos ficticios en docs/mockups/asistencia.
 [KJA-055](tasks/KJA-055.md) · REVISAR. Selector de apartados por cuenta y validación en Supabase. Pendientes integración y activación.
 
 [KJA-054](tasks/KJA-054.md) · REVISAR. Contactos personales retirados de las páginas y scripts del sitio en `codex/retirar-numero-personal`. 54 pruebas aprobadas. Pendiente de integración y verificación en producción.
