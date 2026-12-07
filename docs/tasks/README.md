@@ -1,5 +1,7 @@
 # Tareas de KJA
 
+- [KJA-055 — Permisos administrativos por apartado](KJA-055.md).
+
 - [KJA-054 — Retiro del número personal del sitio](KJA-054.md).
 - [KJA-053 — Reporte Cumplimiento de entregables](KJA-053.md).
 - [KJA-052 — Reportes de Administración](KJA-052.md).

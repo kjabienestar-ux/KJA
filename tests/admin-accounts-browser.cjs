@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {JSDOM}=require('jsdom');
 const {chromium}=require(process.env.KJA_PLAYWRIGHT_MODULE||'C:/Users/piero/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
-const root=process.cwd(),out=path.join(root,'output/kja-037');fs.mkdirSync(out,{recursive:true});
+const root=process.cwd(),out=path.join(root,'output/kja-055');fs.mkdirSync(out,{recursive:true});
 const source=fs.readFileSync('dashboard.html','utf8'),doc=new JSDOM(source).window.document;
 const sidebar=doc.querySelector('.sidebar');sidebar.querySelectorAll('[data-view]').forEach(b=>{b.hidden=!['gestion','reclutamiento','admin-cuentas','cert-cuentas','zoom','marketing'].includes(b.dataset.view);});sidebar.querySelectorAll('.side-nav-divider').forEach(x=>x.hidden=!['admin-nav-divider','sys-nav-divider'].includes(x.id));
 const view=doc.querySelector('#view-admin-cuentas');view.hidden=false;
@@ -26,7 +26,7 @@ window.db={rpc:async name=>lab.fail?{error:{code:'offline'}}:{data:name==='dash_
  if(body.action==='suspender')person.estado='suspendida';if(body.action==='reactivar')person.estado='activa';
  if(body.action==='archivar'){if(body.confirmar_email!==person.email)return {error:{context:{json:async()=>({error:'Escribe el correo de la cuenta para archivar.'})}}};person.estado='archivada';}
  if(body.action==='restaurar')person.estado='suspendida';
- if(body.action==='crear')lab.rows.push({id:id(8),nombre:body.nombre,email:body.email,rol:body.rol,estado:'activa',superadmin:false});
+ if(body.action==='crear_apartados')lab.rows.push({id:id(8),nombre:body.nombre,email:body.email,rol:body.rol,apartados:body.apartados,sistemas:true,estado:'activa',superadmin:false});
  return {data:{ok:true}};
 }}};
 window.goView=v=>{APP.view=v;if(v==='gestion')document.querySelector('#view-admin-cuentas').hidden=true;};
@@ -55,12 +55,15 @@ const server=http.createServer((req,res)=>{
    await page.getByRole('button',{name:'Crear administrador',exact:true}).click();await page.getByLabel('Nombre',{exact:true}).fill('Nueva administradora');await page.getByLabel('Correo de acceso').fill('new@example.test');
    await page.getByRole('button',{name:'Comprobar correo'}).click();await page.getByText('Correo disponible para una nueva cuenta.').waitFor();
    assert.equal(await page.getByLabel('Permiso administrativo').inputValue(),'visor');
+   await page.locator('#aa-sections').getByLabel('Publicaciones').check();
    await page.getByLabel('Contraseña inicial',{exact:true}).fill('Private password for test');await page.getByLabel('Confirmar contraseña',{exact:true}).fill('Different password');await page.getByLabel('Motivo',{exact:true}).fill('Alta de ensayo');
    await page.locator('#aa-save').click();await page.getByText('Las contraseñas no coinciden.').waitFor();
    await page.getByLabel('Confirmar contraseña',{exact:true}).fill('Private password for test');await page.locator('#aa-save').click();await page.getByRole('heading',{name:'Nueva administradora',exact:true}).waitFor();
    assert.equal(await page.locator('#aa-password').count(),0);
+   await page.getByText('Apartados: Publicaciones',{exact:true}).waitFor();
    const erika=page.locator('.aa-card').filter({has:page.getByRole('heading',{name:'Erika Moreno',exact:true})});
-   await erika.getByRole('button',{name:'Restablecer contraseña'}).click();await page.getByLabel('Nueva contraseña',{exact:true}).fill('Private password for test');await page.keyboard.press('Escape');assert.equal(await page.locator('#aa-password').count(),0);assert.equal(await erika.getByRole('button',{name:'Restablecer contraseña'}).evaluate(el=>el===document.activeElement),true);
+   await erika.getByRole('button',{name:'Restablecer contraseña'}).click();await page.getByLabel('Nueva contraseña',{exact:true}).fill('Private password for test');await page.keyboard.press('Escape');assert.equal(await page.locator('#aa-password').count(),0);
+   await page.getByText('Apartados: Publicaciones',{exact:true}).waitFor();assert.equal(await erika.getByRole('button',{name:'Restablecer contraseña'}).evaluate(el=>el===document.activeElement),true);
    await erika.getByRole('button',{name:'Suspender acceso'}).click();await page.getByLabel('Motivo',{exact:true}).fill('Suspensión de ensayo');await page.locator('#aa-save').click();await erika.waitFor({state:'detached'});
    await page.getByRole('button',{name:/Suspendidas y archivadas/}).click();
    const suspended=page.locator('.aa-card').filter({has:page.getByRole('heading',{name:'Erika Moreno',exact:true})});await suspended.locator('summary').click();await suspended.getByRole('button',{name:'Archivar cuenta'}).click();await page.getByLabel('Escribe el correo').fill('wrong@example.test');await page.getByLabel('Motivo',{exact:true}).fill('Archivo de ensayo');await page.locator('#aa-save').click();await page.getByText('Escribe el correo de la cuenta para archivar.',{exact:true}).waitFor();
@@ -97,6 +100,15 @@ const server=http.createServer((req,res)=>{
   await full.goto(base+'/full');await full.locator('#nav-admin-cuentas').waitFor({state:'visible'});await full.locator('#nav-admin-cuentas').click();await full.getByRole('heading',{name:'Erika Moreno',exact:true}).waitFor();
   assert.equal(await full.locator('#view-admin-cuentas').isVisible(),true);assert.equal(await full.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await full.screenshot({path:path.join(out,'integracion-dashboard-1440.png'),fullPage:true});
+  await full.evaluate(async()=>{
+    const original=db.rpc.bind(db);
+    db.rpc=async(name,...args)=>name==='marketing_permiso'?{data:{acceso:true,editar:false,administrar:false}}:original(name,...args);
+    await openPortal({user:{id:APP.sessionUid,user_metadata:{}}},{inicio:{ok:true,perfil:{nombre:'Cuenta de publicaciones',nivel:'miembro'}},acceso:{acceso_panel:true,rol:'visor',sistemas_panel:true,apartados:['marketing']}});
+  });
+  await full.locator('#view-marketing').waitFor({state:'visible'});
+  for(const key of ['gestion','admin-cuentas','reclutamiento','zoom','cert-cuentas'])assert.equal(await full.locator('#nav-'+key).isHidden(),true);
+  await full.evaluate(()=>goView('gestion'));assert.equal(await full.locator('#view-marketing').isVisible(),true);
+  assert.equal(await full.locator('#marketing-new').isHidden(),true);
   assert.deepEqual(fullErrors,[]);results.push({integration:'full-dashboard',passed:true,errors:fullErrors});await full.close();
   fs.writeFileSync(path.join(out,'browser-results.json'),JSON.stringify(results,null,2));console.log(JSON.stringify(results));
  }finally{await browser.close();await new Promise(r=>server.close(r));}

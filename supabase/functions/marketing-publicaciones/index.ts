@@ -31,6 +31,7 @@ Deno.serve(async(req)=>{
     if(reader)for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>7500000){await reader.cancel();return reply({error:'El flyer supera el límite de 5 MB.'},413)}chunks.push(value)}
     const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
     const body=JSON.parse(new TextDecoder().decode(bytes));
+    if(permission.editar===false&&!['estado','listar','cargar'].includes(body.accion))return reply({error:'Tu cuenta tiene permiso de lectura.'},403);
     const admin=createClient(env('SUPABASE_URL'),env('SUPABASE_SERVICE_ROLE_KEY'),{auth:{persistSession:false}});
     const uid=identity.user.id;
     const page=env('MARKETING_FACEBOOK_PAGE_ID');
@@ -220,7 +221,7 @@ Deno.serve(async(req)=>{
           }
         }catch{}
       }
-      if(draft.datos?.acortador!=='walink'&&!kjaLinkKey(draft.enlace)){
+      if(permission.editar!==false&&draft.datos?.acortador!=='walink'&&!kjaLinkKey(draft.enlace)){
         try{
           const {data:existing}=await admin.from('marketing_whatsapp_enlaces').select('clave').eq('publicacion_id',draft.id).order('creado_at',{ascending:false}).limit(1).maybeSingle();
           if(existing?.clave){

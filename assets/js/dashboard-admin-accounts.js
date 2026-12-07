@@ -2,6 +2,13 @@
 const ADMIN_ACCOUNTS={rows:[],history:[],tab:'activa',busy:false,request:0,dialog:null,trigger:null,timer:null};
 const aa=id=>document.getElementById('aa-'+id);
 const aaLabels={crear:'Crear administrador',editar:'Editar cuenta',restablecer:'Restablecer contraseña',suspender:'Suspender acceso',reactivar:'Reactivar acceso',archivar:'Archivar cuenta',restaurar:'Restaurar como suspendida',delegar:'Delegar mi rol'};
+const aaSections={gestion:'Gestión de asistencia',marketing:'Publicaciones',reclutamiento:'Reclutamiento',zoom:'Reuniones Zoom','cert-cuentas':'Cuentas de certificados'};
+function aaEligible(key,role,systems){
+ return ['gestion','marketing'].includes(key)||(role==='direccion'&&(key==='reclutamiento'||systems));
+}
+function aaSelected(person){
+ return Object.keys(aaSections).filter(key=>aaEligible(key,person.rol,person.sistemas)&&(!person.apartados||person.apartados.includes(key)));
+}
 function aaAllowed(){return APP.access.superadmin===true&&APP.access.acceso_panel;}
 function aaMessage(text,bad=false){aa('message').textContent=text||'';aa('message').dataset.bad=String(bad);}
 function aaInitials(name){return String(name||'').trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]||'').join('').toLocaleUpperCase('es');}
@@ -13,7 +20,7 @@ async function aaProbe(){
  const uid=APP.sessionUid;
  const {data,error}=await db.rpc('dash_arranque');
  if(uid!==APP.sessionUid||error)return;
- if(!data?.inicio?.ok||data?.acceso?.acceso_panel!==APP.access.acceso_panel||data?.acceso?.rol!==APP.access.rol){
+ if(!data?.inicio?.ok||data?.acceso?.acceso_panel!==APP.access.acceso_panel||data?.acceso?.rol!==APP.access.rol||JSON.stringify(data?.acceso?.apartados??null)!==JSON.stringify(APP.access.apartados??null)){
   aaReset();const session=(await db.auth.getSession()).data?.session;return openPortal(session);
  }
  const allowed=data.acceso?.superadmin===true;
@@ -48,7 +55,7 @@ function aaRender(){
  const query=normalize(aa('search').value),filtered=rows.filter(p=>(ADMIN_ACCOUNTS.tab==='activa'?p.estado==='activa':p.estado!=='activa'&&(!aa('state').value||p.estado===aa('state').value))&&normalize(p.nombre+' '+p.email).includes(query));
  aa('count').textContent=`${filtered.length} de ${rows.length} cuentas`;
  const button=(action,p,danger=false)=>`<button type="button" data-aa-action="${action}" data-aa-id="${esc(p.id)}" ${danger?'class="aa-danger"':''}>${aaLabels[action]}</button>`;
- aa('list').innerHTML=filtered.map(p=>`<article class="aa-card"><div class="aa-card-head"><span class="aa-avatar" aria-hidden="true">${esc(aaInitials(p.nombre))}</span><div><h3>${esc(p.nombre)}</h3><p>${esc(p.email)}</p></div>${p.superadmin?'<span class="aa-tag">Superadmin</span>':''}</div><div class="aa-card-meta"><span class="aa-state ${esc(p.estado)}">${({activa:'Acceso activo',suspendida:'Suspendida',archivada:'Archivada'})[p.estado]||'Sin acceso'}</span><span class="aa-tag">${({visor:'Visor',editor:'Editor',direccion:'Dirección'})[p.rol]||esc(p.rol)}</span>${p.clave_pendiente?'<span class="aa-state suspendida">Restablecimiento por confirmar</span>':''}</div><div class="aa-card-actions">${p.estado==='activa'?button('editar',p)+button('restablecer',p)+(p.superadmin?'':button('suspender',p,true)):p.estado==='suspendida'?button('reactivar',p)+`<details><summary>Más opciones</summary>${button('archivar',p,true)}</details>`:button('restaurar',p)}</div></article>`).join('')||'<p class="aa-empty">No hay cuentas con estos filtros.</p>';
+ aa('list').innerHTML=filtered.map(p=>`<article class="aa-card"><div class="aa-card-head"><span class="aa-avatar" aria-hidden="true">${esc(aaInitials(p.nombre))}</span><div><h3>${esc(p.nombre)}</h3><p>${esc(p.email)}</p></div>${p.superadmin?'<span class="aa-tag">Superadmin</span>':''}</div><div class="aa-card-meta"><span class="aa-state ${esc(p.estado)}">${({activa:'Acceso activo',suspendida:'Suspendida',archivada:'Archivada'})[p.estado]||'Sin acceso'}</span><span class="aa-tag">${({visor:'Visor',editor:'Editor',direccion:'Dirección'})[p.rol]||esc(p.rol)}</span>${p.clave_pendiente?'<span class="aa-state suspendida">Restablecimiento por confirmar</span>':''}</div><p class="aa-help">Apartados: ${esc(aaSelected(p).map(key=>aaSections[key]).concat(p.superadmin?['Cuentas administrativas']:[]).join(', ')||'Ninguno')}</p><div class="aa-card-actions">${p.estado==='activa'?button('editar',p)+button('restablecer',p)+(p.superadmin?'':button('suspender',p,true)):p.estado==='suspendida'?button('reactivar',p)+`<details><summary>Más opciones</summary>${button('archivar',p,true)}</details>`:button('restaurar',p)}</div></article>`).join('')||'<p class="aa-empty">No hay cuentas con estos filtros.</p>';
  aa('history').innerHTML=ADMIN_ACCOUNTS.history.map(h=>{
   const date=new Intl.DateTimeFormat('es-PE',{dateStyle:'short',timeStyle:'short',timeZone:'America/Lima'}).format(new Date(h.creado_at));
   return `<div class="aa-history-row"><time>${esc(date)}</time><div><b>${esc(aaLabels[h.accion]||h.accion)} · ${esc(h.cuenta)}</b><small>${esc(h.actor)} · ${esc(h.resultado)}<br>${esc(h.motivo)}</small></div></div>`;
@@ -66,6 +73,10 @@ function aaOpen(action,id,trigger){
  const role=`<label for="aa-role">Permiso administrativo<select id="aa-role"><option value="visor">Visor · solo lectura</option><option value="editor">Editor</option><option value="direccion">Dirección</option></select></label>`;
  let html='',help=p?`${p.nombre} · ${p.email}`:'Cada persona tendrá su propia cuenta. Crear un administrador no concede el rol de superadmin.';
  if(action==='crear'||action==='editar')html=field('name','Nombre','text',p?.nombre||'','required minlength="2" maxlength="100" autocomplete="off"')+(action==='crear'?field('email','Correo de acceso','email','','required maxlength="254" autocomplete="off"'):'')+role+(action==='crear'?'<button type="button" id="aa-check-email">Comprobar correo</button><div id="aa-identity"></div><div id="aa-password-fields">'+password+'</div>':'');
+ if(['crear','editar'].includes(action)&&!p?.superadmin){
+  html+='<fieldset id="aa-sections"><legend>Apartados del panel</legend>'+Object.entries(aaSections).map(([key,label])=>
+   `<label><input type="checkbox" value="${key}" ${p&&(!p.apartados||p.apartados.includes(key))?'checked':''}> ${label}</label>`).join('')+'</fieldset>';
+ }
  if(action==='restablecer'){help+='. La nueva contraseña afectará a todos los módulos que compartan esta cuenta y cerrará sus sesiones anteriores. Entrégala de forma privada al titular.';html=password;}
  if(action==='delegar'){
   help='Tu permiso se transferirá al administrador elegido y tú dejarás de ser superadmin. Siempre permanecerán dos responsables.';
@@ -77,6 +88,10 @@ function aaOpen(action,id,trigger){
  if(action==='reactivar')help+='. Recuperará su acceso administrativo al volver a iniciar sesión.';
  html+='<label for="aa-reason">Motivo<textarea id="aa-reason" required minlength="3" maxlength="300" placeholder="Describe brevemente el motivo"></textarea></label>';
  aa('dialog-help').textContent=help;aa('fields').innerHTML=html;if(p&&aa('role'))aa('role').value=p.rol;
+ if(aa('sections')){
+  const sync=()=>aa('sections').querySelectorAll('input').forEach(el=>{el.disabled=!aaEligible(el.value,aa('role').value,p?p.sistemas:true);el.closest('label').hidden=el.disabled;});
+  aa('role').onchange=sync;sync();
+ }
  if(aa('check-email'))aa('check-email').onclick=aaCheckEmail;
  if(aa('email'))aa('email').oninput=()=>{ADMIN_ACCOUNTS.dialog.identity=null;aa('identity').replaceChildren();aa('password-fields').hidden=false;aa('password').required=aa('repeat').required=true;};
  aa('dialog').showModal();aa('fields').querySelector('input,select,textarea')?.focus();
@@ -86,7 +101,7 @@ async function aaEdge(payload){
  if(error){let detail;try{detail=await error.context?.json();}catch{}throw Error(detail?.error||'No se pudo completar la operación. Actualiza la lista antes de reintentar.');}
  if(!data?.ok)throw Error(data?.error||'No se pudo confirmar la operación.');return data;
 }
-function aaBusy(busy){ADMIN_ACCOUNTS.busy=busy;aa('dialog').querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=busy);aa('new').disabled=busy;aa('refresh').disabled=busy;aa('save').textContent=busy?'Procesando…':aaLabels[ADMIN_ACCOUNTS.dialog?.action]||'Guardar';}
+function aaBusy(busy){ADMIN_ACCOUNTS.busy=busy;aa('dialog').querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=busy);if(!busy&&aa('sections'))aa('role').onchange();aa('new').disabled=busy;aa('refresh').disabled=busy;aa('save').textContent=busy?'Procesando…':aaLabels[ADMIN_ACCOUNTS.dialog?.action]||'Guardar';}
 async function aaCheckEmail(){
  if(ADMIN_ACCOUNTS.busy||!ADMIN_ACCOUNTS.dialog)return;
  const d=ADMIN_ACCOUNTS.dialog,uid=APP.sessionUid;
@@ -103,6 +118,10 @@ async function aaSubmit(event){
  event.preventDefault();if(ADMIN_ACCOUNTS.busy||!aaAllowed()||!ADMIN_ACCOUNTS.dialog)return;
  const uid=APP.sessionUid,generation=ADMIN_ACCOUNTS.request,d=ADMIN_ACCOUNTS.dialog,body={action:d.action,id:d.person?.id,operation:d.operation,motivo:aa('reason').value};
  if(['crear','editar'].includes(d.action)){body.nombre=aa('name').value;body.rol=aa('role').value;}
+ if(['crear','editar'].includes(d.action)&&!d.person?.superadmin){
+  body.action=d.action+'_apartados';
+  body.apartados=Array.from(aa('sections').querySelectorAll('input:checked')).map(el=>el.value).filter(key=>aaEligible(key,body.rol,d.person?d.person.sistemas:true));
+ }
  if(d.action==='crear'){
   body.email=aa('email').value.trim().toLowerCase();
   if(!d.identity||d.identity.email!==body.email){await aaCheckEmail();aa('dialog-message').textContent='Revisa el correo comprobado y confirma el alta.';return;}

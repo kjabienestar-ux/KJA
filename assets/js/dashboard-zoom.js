@@ -6,8 +6,8 @@
  let state={rows:[],areas:[],people:[],hosts:[],admin:false,busy:false,epoch:0,request:0,offset:0,editor:null,timer:null,loaded:false,weekOffset:0};
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const now=()=>Date.now()+state.offset;
- const manages=()=>APP.identity.isSystem&&APP.access.rol==='direccion'&&APP.access.acceso_panel;
- const eligible=()=>APP.identity.hasPersonal||(APP.identity.isSystem&&APP.access.rol==='direccion'&&APP.access.acceso_panel);
+ const manages=()=>(!Array.isArray(APP.access.apartados)||APP.access.apartados.includes('zoom'))&&(APP.access.sistemasPanel??APP.identity.isSystem)&&APP.access.rol==='direccion'&&APP.access.acceso_panel;
+ const eligible=()=>APP.identity.hasPersonal||manages();
  function message(text){$('zoom-message').textContent=text||'';}
  function busy(value){state.busy=value;$('view-zoom').setAttribute('aria-busy',String(value));$('view-zoom').querySelectorAll('button,input,select').forEach(el=>el.disabled=value);if(!value)formVisibility();}
  async function edge(body){
