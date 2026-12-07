@@ -1,5 +1,7 @@
 # KJA — contexto vigente
 
+[KJA-057](tasks/KJA-057.md) · REVISAR. Seguimiento diario: al aprobar una evidencia pasa a la siguiente y, sin pendientes, al siguiente colaborador; rama local `seguimiento-aprobar-siguiente` sin push.
+
 [KJA-056](tasks/KJA-056.md) · REVISAR. Excel de UTP, Faltas y Asistencia y evidencias con la estética de Comparticiones de Facebook (cuatro hojas), rama local `utp-excel` sin push; ejemplos ficticios en docs/mockups/asistencia.
 [KJA-055](tasks/KJA-055.md) · REVISAR. Selector de apartados por cuenta y validación en Supabase. Pendientes integración y activación.
 
