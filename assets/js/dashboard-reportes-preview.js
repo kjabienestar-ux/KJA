@@ -29,6 +29,27 @@
     caption: 'P · puntual, T · tardanza, J · justificado y F · falta. El Excel despliega los días del período y las horas válidas.'
   };
   const common = [{label:'Resumen', ...summary}, {label:'Horarios', ...schedules}, {label:'Asistencia', ...attendance}];
+  // UTP usa el libro con la estética de Comparticiones de Facebook.
+  const utpPeople = ['Marketing', 'Clínica', 'Ingeniería'].map((area, i) => '<span class="preview-identity">' + people[i] + '<small>' + area + '</small></span>');
+  const utp = [{
+    label:'Resumen',
+    title:'Asistencia por colaborador',
+    headers:['Colaborador / Área', 'Puntuales', 'Tardanzas', 'Faltas', 'Asistencia', 'Nivel'],
+    rows:[[utpPeople[0], '18', '1', '0', '100 %', badge('Excelente', 'success')], [utpPeople[1], '15', '3', '2', '90 %', badge('Excelente', 'success')], [utpPeople[2], '11', '4', '5', '75 %', badge('Regular', 'warning')]],
+    caption:'Indicadores del período (asistencia, puntualidad, tardanzas, faltas y horas válidas) y una fila por colaborador con DNI, ingreso y observaciones.'
+  }, {
+    label:'Asistencia mensual',
+    title:'Un bloque por mes',
+    headers:['Colaborador / Área', 'LU 02', 'MA 03', 'MI 04', 'JU 05', 'VI 06'],
+    rows:[[utpPeople[0], badge('P', 'success'), badge('P', 'success'), badge('T', 'warning'), badge('P', 'success'), badge('P', 'success')], [utpPeople[1], badge('P', 'success'), badge('F', 'error'), badge('P', 'success'), badge('J'), badge('P', 'success')]],
+    caption:'Días 1 a 31 con su inicial y totales por persona. P puntual · T tarde · F falta · J justificado.'
+  }, {
+    label:'Detalle diario',
+    title:'Cada día con entrada y salida',
+    headers:['Fecha', 'Colaborador / Área', 'Estado', 'Entrada', 'Salida', 'Horas'],
+    rows:[['lun 02/11', utpPeople[0], badge('Puntual', 'success'), '07:55', '13:04', '5,0 h'], ['mar 03/11', utpPeople[1], badge('Falta', 'error'), '—', '—', '—'], ['mié 04/11', utpPeople[0], badge('Tardanza', 'warning'), '08:18', '13:06', '4,8 h']],
+    caption:'Una fila por persona y día, con filtros. No lista los días no laborables.'
+  }, {...schedules, label:'Horarios', caption:'Horario semanal vigente con lo presencial resaltado y el conteo de días presenciales por persona.'}];
   const examples = {
     xlsx: [{
       label:'Marcaciones',
@@ -63,13 +84,19 @@
       rows:[['Lun 02', people[0], badge('Puntual · 07:58', 'success'), badge('Entregado', 'success'), badge('Cumplido', 'success'), badge('Registrada · 13:02', 'success')], ['Lun 02', people[1], badge('Tardanza · 08:14', 'warning'), badge('Entregado', 'success'), badge('Pendiente', 'error'), badge('Registrada · 13:05', 'success')], ['Lun 02', people[2], badge('Sin entrada', 'error'), badge('Pendiente', 'error'), badge('En plazo'), '—']],
       caption:'Una fila por colaborador y día. Puede acotarse a los días con pendientes. Lo de hoy figura en plazo y no se cuenta como incumplido.'
     }],
-    faltas: common.map((sheet, index) => index === 0 ? {...sheet, rows:summary.rows.filter((row, i) => i !== 1)} : {...sheet, rows:sheet.rows.filter((row, i) => i !== 1)}),
-    utp: common,
-    individual: [...common, {
+    // Faltas: el mismo libro de UTP, solo con quienes registran faltas (aquí, sin la primera persona).
+    faltas: utp.map((sheet, index) => ({...sheet, rows:sheet.rows.filter(row => !String(row[0]).includes('Alex') && !String(row[1]).includes('Alex')), caption:index === 0 ? 'Solo colaboradores con al menos una falta en el período, con sus indicadores y observaciones.' : sheet.caption})),
+    utp,
+    individual: [utp[0], utp[1], {
+      ...utp[2],
+      headers:['Fecha', 'Colaborador / Área', 'Estado', 'Entrada', 'Salida', 'Evidencias'],
+      rows:[['lun 02/11', utpPeople[0], badge('Puntual', 'success'), '07:55', '13:04', 'Foto de entrada · RPE · Facebook (5)'], ['mar 03/11', utpPeople[1], badge('Falta', 'error'), '—', '—', '—'], ['mié 04/11', utpPeople[0], badge('Tardanza', 'warning'), '08:18', '13:06', 'Foto de entrada · RPE']],
+      caption:'Una fila por persona y día con los archivos subidos (foto de entrada, RPE, Facebook y salida). Subir un archivo no implica aprobación.'
+    }, utp[3], {
       label:'PDF · evidencias',
       title:'Detalle de asistencia y entregas',
       evidence:true,
-      caption:'El PDF presenta el detalle y los enlaces a evidencias disponibles. El Excel concentra Resumen, Horarios y Asistencia.'
+      caption:'El PDF presenta el detalle y los enlaces a evidencias disponibles. El Excel incluye Resumen, Asistencia mensual, Detalle diario y Horarios.'
     }],
     facebook: [{
       label:'Por área',
