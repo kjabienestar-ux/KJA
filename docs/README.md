@@ -10,6 +10,8 @@ Entrada de continuidad: [contexto vigente](PROJECT_CONTEXT.md), [producto](../PR
 
 ## Referencias de administración
 
+- [Retiro de imágenes sin respaldo](operaciones/retiro-imagenes-sin-respaldo.md). Conservación de estados y operación acotada de Storage.
+
 - [KJA-045 — Espaciado de formularios contenidos](tasks/KJA-045.md). Criterio aplicado a Asignaciones, fuentes y comprobación de superposiciones.
 - [Base del dashboard](dashboard-base.md).
 - [Remodelación del espacio de administración](admin-workspace-redesign.md).

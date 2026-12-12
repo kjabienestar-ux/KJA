@@ -1,9 +1,9 @@
-/* El archivo retirado conserva su registro y revisión; no equivale a una aprobación. */
+/* archive-retirement-no-backup:v1. Conserva registro y revisión; no equivale a aprobación. */
 (function(root){
   'use strict';
   const buckets=new Set(['asis-evidencias','asis-cierre-evidencias','solicitud-evidencias']);
   const title='Presentado · Archivo retirado por el sistema';
-  const description='Se conserva el registro de presentación y su estado de revisión original. El archivo fue respaldado antes de retirarse.';
+  const description='Se conserva el registro de presentación y su estado de revisión original. La imagen o el archivo ya no está disponible en el portal.';
   function markup(){return '<section class="evidence-archived" role="status"><strong>'+title+'</strong><p>'+description+'</p></section>';}
   async function resolve(storage,bucket,path,expires=900,rpc=(name,args)=>db.rpc(name,args)){
     let result;

@@ -1,5 +1,7 @@
 # KJA — contexto vigente
 
+[KJA-032](tasks/KJA-032.md) · REVISAR. Retiro sin respaldo: selección privada de 4.924 imágenes (~590 MB). Soporte Supabase aplicado/verificado; ejecutor probado. Pendientes publicar visor e introducir acceso de Storage; sin borrados reales.
+
 [KJA-057](tasks/KJA-057.md) · REVISAR. Seguimiento diario: al aprobar una evidencia pasa a la siguiente y, sin pendientes, al siguiente colaborador; rama local `seguimiento-aprobar-siguiente` sin push.
 
 [KJA-056](tasks/KJA-056.md) · REVISAR. Excel de UTP, Faltas y Asistencia y evidencias con la estética de Comparticiones de Facebook (cuatro hojas), rama local `utp-excel` sin push; ejemplos ficticios en docs/mockups/asistencia.
