@@ -1,5 +1,6 @@
 {
   "scripts": {
+    "test:retiro-evidencias": "node --test tests/evidence-retirement-batches.test.mjs tests/evidence-archive.test.mjs",
     "test:accesibilidad-catalogo": "node scripts/audit-admin-catalog.mjs",
     "test:colores": "node scripts/check-admin-colors.mjs",
     "test:contraste": "node --test tests/admin-token-contrast.test.mjs",
