@@ -1,6 +1,9 @@
+
 # Tareas de KJA
 
+- [KJA-058 — Finalización de contratos por área o equipo completo](KJA-058.md).
 - [KJA-032 — Retiro definitivo de imágenes sin respaldo](KJA-032.md).
+
 
 - [KJA-057 — Seguimiento: aprobar y pasar a la siguiente evidencia](KJA-057.md).
 - [KJA-056 — Excel de UTP con la estética de Facebook](KJA-056.md).

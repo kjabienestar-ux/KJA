@@ -190,3 +190,13 @@ test('la sección Reportes tiene su propio scroll dentro de Gestión', () => {
   const css = read('assets/css/paginas/dashboard-reportes.css');
   assert.match(css, /#portal\.admin-wide #view-gestion > #admin-reportes-section \{[^}]*min-height: 0;[^}]*overflow-y: auto;/);
 });
+
+test('el catálogo presenta contratos como PDF y abre su modal solo para Dirección',()=>{
+  const w=setup();let calls=0,last;
+  w.KJAContractExport={open:button=>{calls++;last=button;}};
+  const button=w.document.querySelector('[data-report="contratos"]'),card=button.closest('article');
+  assert.equal(card.querySelector('.report-copy small').textContent,'PDF');
+  button.click();assert.equal(last,button);assert.equal(calls,1);
+  w.APP.access.rol='visor';w.KJAReportes.render();assert.equal(card.hidden,true);
+  button.click();assert.equal(calls,1);w.close();
+});

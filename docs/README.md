@@ -10,6 +10,7 @@ Entrada de continuidad: [contexto vigente](PROJECT_CONTEXT.md), [producto](../PR
 
 ## Referencias de administración
 
+- [Reporte de contratos activos](reporte-contratos.md). Finalización contractual y horas por área o equipo completo.
 - [Retiro de imágenes sin respaldo](operaciones/retiro-imagenes-sin-respaldo.md). Conservación de estados y operación acotada de Storage.
 
 - [KJA-045 — Espaciado de formularios contenidos](tasks/KJA-045.md). Criterio aplicado a Asignaciones, fuentes y comprobación de superposiciones.

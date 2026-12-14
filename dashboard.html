@@ -105,6 +105,7 @@
 <link rel="stylesheet" href="assets/css/paginas/kja-area-group.css?v=ds-51-focus">
 <link rel="stylesheet" href="assets/css/paginas/dashboard-loading-motion.css?v=ds-51-specialized">
 <link rel="stylesheet" href="assets/css/paginas/dashboard-reportes.css?v=6-facebook">
+<link rel="stylesheet" href="assets/css/paginas/contract-report-dialog.css?v=1">
 </head>
 <body>
 
@@ -1597,7 +1598,11 @@
 
       <section id="admin-reportes-section" hidden aria-labelledby="reports-title">
         <h2 id="reports-title">Reportes</h2>
-        <div class="reports-list"><article class="report-row" data-report-card="xlsx">
+        <div class="reports-list"><article class="report-row" data-report-card="contratos">
+ <div class="report-copy"><small>PDF</small><h3>Finalización de contratos</h3><p>Anticipar el cierre de prácticas y voluntariado, con avance contractual y de horas. Primero quienes terminan según contrato.</p></div>
+ <div class="report-actions"><button type="button" class="admin-primary-action" data-report="contratos" aria-haspopup="dialog">Elegir alcance</button></div>
+</article>
+<article class="report-row" data-report-card="xlsx">
  <div class="report-copy"><small>Excel</small><h3>Marcaciones</h3><p>Consultar entradas, salidas y estado de asistencia por fecha.</p></div>
  <div class="report-actions"><button type="button" class="admin-secondary-action" data-preview="xlsx" aria-label="Previsualizar Marcaciones" title="Previsualizar reporte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" class="admin-primary-action" data-report="xlsx">Elegir período</button></div>
 </article>
@@ -1626,6 +1631,21 @@
  <div class="report-actions"><button type="button" class="admin-secondary-action" data-preview="facebook" aria-label="Previsualizar Comparticiones de Facebook" title="Previsualizar reporte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" class="admin-primary-action" data-report="facebook">Elegir período</button></div>
 </article>
 </div>
+        <dialog id="cr-export-dialog" class="cr-export-dialog" aria-labelledby="cr-export-title" aria-describedby="cr-export-description">
+          <form id="cr-export-form">
+            <header class="cr-dialog-head"><div><span class="cr-eyebrow">Exportar reporte</span><h3 id="cr-export-title">Elige a quiénes incluir</h3></div><button type="button" id="cr-export-close" class="cr-close" aria-label="Cerrar exportación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+            <p id="cr-export-description">Selecciona el equipo completo o filtra por un área. Se mantiene el orden por fin del contrato.</p>
+            <fieldset class="cr-scope-options"><legend>Alcance del reporte</legend>
+              <label><input type="radio" name="cr-scope" value="all" checked><span><b>Todos los colaboradores activos</b><small>Incluye todas las áreas en un solo reporte.</small></span></label>
+              <label><input type="radio" name="cr-scope" value="area"><span><b>Por área</b><small>Incluye únicamente a los colaboradores del área elegida.</small></span></label>
+            </fieldset>
+            <div id="cr-area-wrap" class="cr-area-wrap" hidden><label for="cr-export-area">Área</label><select id="cr-export-area" disabled><option value="">Selecciona un área</option></select></div>
+            <p id="cr-export-summary" class="cr-export-summary" role="status" aria-live="polite"></p>
+            <p id="cr-export-error" class="cr-issue" role="alert" hidden></p>
+            <button type="button" id="cr-export-retry" hidden>Reintentar consulta</button>
+            <footer class="cr-dialog-footer"><button type="button" id="cr-export-cancel">Cancelar</button><button type="submit" id="cr-export-confirm" class="cr-primary">Generar reporte</button></footer>
+          </form>
+        </dialog>
         <dialog id="reports-preview" aria-labelledby="reports-preview-title" aria-describedby="reports-preview-note">
           <header class="reports-preview-head"><div><small>VISTA PREVIA ILUSTRATIVA</small><h3 id="reports-preview-title"></h3><p id="reports-preview-goal"></p></div><button type="button" class="admin-secondary-action" data-preview-close aria-label="Cerrar vista previa">Cerrar</button></header>
           <p id="reports-preview-note">Ejemplo con personas y datos ficticios.</p>
@@ -3986,7 +4006,10 @@
 <script src="assets/js/dashboard-contract-areas.js?v=51-1"></script>
 <script src="assets/js/dashboard-role-history.js?v=1"></script>
 <script src="assets/js/dashboard-engineering-contact.js?v=2"></script>
-<script src="assets/js/dashboard-reportes.js?v=10-asistencia"></script>
+<script src="assets/js/contract-report-model.js?v=1"></script>
+<script src="assets/js/contract-report-pdf.js?v=1"></script>
+<script src="assets/js/contract-report-dialog.js?v=1"></script>
+<script src="assets/js/dashboard-reportes.js?v=11-contratos"></script>
 <script src="assets/js/dashboard-reportes-preview.js?v=7-detalle"></script>
 </body>
 </html>

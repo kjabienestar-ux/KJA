@@ -1,5 +1,6 @@
 # KJA — contexto vigente
 
+[KJA-058](tasks/KJA-058.md) · REVISAR. Reporte PDF de contratos con dos barras y modal para área o equipo completo; versión probada en localhost. PR separado del retiro de imágenes. Publicación y ensayo autenticado pendientes.
 [KJA-032](tasks/KJA-032.md) · REVISAR. Retiro sin respaldo: selección privada de 4.924 imágenes (~590 MB). Soporte Supabase aplicado/verificado; ejecutor probado. Pendientes publicar visor e introducir acceso de Storage; sin borrados reales.
 
 [KJA-057](tasks/KJA-057.md) · REVISAR. Seguimiento diario: al aprobar una evidencia pasa a la siguiente y, sin pendientes, al siguiente colaborador; rama local `seguimiento-aprobar-siguiente` sin push.

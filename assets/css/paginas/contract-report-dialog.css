@@ -1,0 +1,35 @@
+/* Tokens de administración KJA-051, compartidos con la biblioteca Figma de DESIGN.md. */
+@media(min-width:901px){
+  #cr-export-dialog{width:560px;max-width:calc(100vw - 64px);max-height:calc(100dvh - 64px);margin:auto;padding:var(--kja-space-24);overflow:auto;overscroll-behavior:contain;border:1px solid var(--kja-surface-border);border-radius:var(--kja-radius-dialog);background:var(--kja-surface-opaque);color:var(--kja-text-primary);box-shadow:var(--kja-surface-dialog-shadow);font:400 var(--kja-type-body-size)/1.5 var(--kja-font-ui)}
+  #cr-export-dialog::backdrop{background:var(--kja-surface-scrim)}
+  #cr-export-dialog *,#cr-export-dialog *::before,#cr-export-dialog *::after{box-sizing:border-box}
+  #cr-export-dialog [hidden]{display:none!important}
+  #cr-export-dialog .cr-dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--kja-space-16);margin-bottom:var(--kja-space-12)}
+  #cr-export-dialog .cr-eyebrow{font-size:var(--kja-type-caption-size);font-weight:700;color:var(--kja-text-secondary);letter-spacing:.1em;text-transform:uppercase}
+  #cr-export-dialog h3{font-size:20px;line-height:1.3;letter-spacing:-.02em;margin:var(--kja-space-4) 0 0;color:var(--kja-text-primary)}
+  #cr-export-dialog p{margin:0;color:var(--kja-text-secondary);font-size:var(--kja-type-body-size);line-height:1.5}
+  #cr-export-dialog button{min-height:var(--kja-action-form-height);padding:var(--kja-action-padding-block) var(--kja-action-padding-inline);border:var(--kja-action-border-width) solid var(--kja-surface-border);border-radius:var(--kja-action-radius);background:var(--kja-surface-opaque);color:var(--kja-action-secondary);font:600 var(--kja-type-control-size)/1.4 var(--kja-font-ui);cursor:pointer;box-shadow:var(--kja-action-shadow);transform:none}
+  #cr-export-dialog button.cr-primary{background:var(--kja-action-primary);border-color:var(--kja-action-primary);color:var(--kja-on-action)}
+  #cr-export-dialog .cr-close{display:grid;place-items:center;min-width:44px;padding:var(--kja-space-8)}
+  #cr-export-dialog .cr-close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  #cr-export-dialog .cr-scope-options{margin:var(--kja-space-24) 0 var(--kja-space-16);padding:0;border:0;display:grid;gap:var(--kja-space-8)}
+  #cr-export-dialog legend{font-size:var(--kja-type-control-size);font-weight:600;margin-bottom:var(--kja-space-8)}
+  #cr-export-dialog .cr-scope-options label{display:flex;align-items:flex-start;gap:var(--kja-space-12);padding:var(--kja-space-16);border:1px solid var(--kja-surface-border);border-radius:var(--kja-radius-compact-card);background:var(--kja-surface-opaque);cursor:pointer}
+  #cr-export-dialog .cr-scope-options label:has(:checked){background:var(--kja-status-bg);border-color:var(--kja-selection-border)}
+  #cr-export-dialog input[type=radio]{margin:3px 0 0;width:18px;height:18px;flex:none;accent-color:var(--kja-action-secondary)}
+  #cr-export-dialog label b{display:block;font-size:var(--kja-type-body-size);font-weight:600}
+  #cr-export-dialog label small{display:block;margin-top:var(--kja-space-4);font-size:var(--kja-type-small-size);color:var(--kja-text-secondary);line-height:1.5}
+  #cr-export-dialog .cr-area-wrap{display:grid;gap:var(--kja-space-8);margin-bottom:var(--kja-space-16)}
+  #cr-export-dialog .cr-area-wrap>label{font-size:var(--kja-type-control-size);font-weight:600}
+  #cr-export-dialog select{width:100%;min-height:var(--kja-action-form-height);border:var(--kja-field-border-width) solid var(--kja-field-border);border-radius:var(--kja-selector-radius);padding:0 var(--kja-space-12);background:var(--kja-surface-opaque);color:var(--kja-text-primary);font:inherit}
+  #cr-export-dialog .cr-export-summary{padding:var(--kja-space-12);border-radius:var(--kja-radius-control);background:var(--kja-surface-hover);font-size:var(--kja-type-small-size);font-variant-numeric:tabular-nums}
+  #cr-export-dialog .cr-issue{color:var(--kja-status-error-text);margin-top:var(--kja-space-12)}
+  #cr-export-dialog .cr-dialog-footer{display:flex;justify-content:flex-end;gap:var(--kja-space-8);border-top:1px solid var(--kja-divider-subtle);padding-top:var(--kja-space-16);margin-top:var(--kja-space-24)}
+  #cr-export-dialog :is(button,input,select):focus-visible{outline:var(--kja-focus-ring-width) solid var(--kja-focus);outline-offset:var(--kja-focus-ring-offset)}
+  #cr-export-dialog select:focus-visible{box-shadow:var(--kja-field-focus-shadow)}
+  #cr-export-dialog button:not(:disabled):active{background:var(--kja-action-neutral-pressed);transform:none}
+  #cr-export-dialog button.cr-primary:not(:disabled):active{background:var(--kja-action-primary-pressed)}
+  #cr-export-dialog button:disabled{background:var(--kja-action-disabled-bg);border-color:var(--kja-surface-border);color:var(--kja-action-disabled-text);opacity:1;cursor:not-allowed;box-shadow:none;transform:none}
+  #cr-export-dialog input:disabled,#cr-export-dialog select:disabled{cursor:not-allowed}
+  @media(hover:hover){#cr-export-dialog button:not(:disabled):hover{background:var(--kja-surface-hover)}#cr-export-dialog button.cr-primary:not(:disabled):hover{background:var(--kja-action-primary-hover)}#cr-export-dialog button:not(:disabled):active{background:var(--kja-action-neutral-pressed)}#cr-export-dialog button.cr-primary:not(:disabled):active{background:var(--kja-action-primary-pressed)}}
+}

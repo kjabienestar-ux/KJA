@@ -6,7 +6,7 @@
   if (!root) return;
   const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   // Reportes que consultan datos de todo el equipo: solo Dirección.
-  const DIRECTION_ONLY = ['xlsx', 'pending', 'facebook', 'entregables'];
+  const DIRECTION_ONLY = ['xlsx', 'pending', 'facebook', 'entregables', 'contratos'];
   // Archivos que el modal de Seguimiento ya sabe preparar por sí mismo.
   const SEGUIMIENTO_MODAL = ['xlsx', 'pending', 'entregables'];
 
@@ -103,6 +103,7 @@
     const button = event.target.closest('[data-report]');
     if (!button || !permitted(button.dataset.report)) return;
     const type = button.dataset.report;
+    if (type === 'contratos') { void window.KJAContractExport.open(button); return; }
     if (SEGUIMIENTO_MODAL.includes(type)) { window.KJASeguimiento.openReport(type); return; }
     const spec = SPECS[type];
     if (!spec) return;
