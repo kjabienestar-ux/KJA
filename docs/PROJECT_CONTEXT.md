@@ -1,5 +1,7 @@
 # KJA — contexto vigente
 
+[KJA-058](tasks/KJA-058.md) · REVISAR. Reporte PDF de contratos con dos barras y modal para área o equipo completo; versión probada en localhost. PR separado del retiro de imágenes. Publicación y ensayo autenticado pendientes.
+
 [KJA-057](tasks/KJA-057.md) · REVISAR. Seguimiento diario: al aprobar una evidencia pasa a la siguiente y, sin pendientes, al siguiente colaborador; rama local `seguimiento-aprobar-siguiente` sin push.
 
 [KJA-056](tasks/KJA-056.md) · REVISAR. Excel de UTP, Faltas y Asistencia y evidencias con la estética de Comparticiones de Facebook (cuatro hojas), rama local `utp-excel` sin push; ejemplos ficticios en docs/mockups/asistencia.

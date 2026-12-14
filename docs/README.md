@@ -10,6 +10,8 @@ Entrada de continuidad: [contexto vigente](PROJECT_CONTEXT.md), [producto](../PR
 
 ## Referencias de administración
 
+- [Reporte de contratos activos](reporte-contratos.md). Finalización contractual y horas por área o equipo completo.
+
 - [KJA-045 — Espaciado de formularios contenidos](tasks/KJA-045.md). Criterio aplicado a Asignaciones, fuentes y comprobación de superposiciones.
 - [Base del dashboard](dashboard-base.md).
 - [Remodelación del espacio de administración](admin-workspace-redesign.md).
