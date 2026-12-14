@@ -1,6 +1,7 @@
 {
   "scripts": {
     "test:reporte-contratos": "node --test tests/contract-report.test.mjs tests/contract-report-dialog.test.mjs",
+    "test:retiro-evidencias": "node --test tests/evidence-retirement-batches.test.mjs tests/evidence-archive.test.mjs",
     "test:accesibilidad-catalogo": "node scripts/audit-admin-catalog.mjs",
     "test:colores": "node scripts/check-admin-colors.mjs",
     "test:contraste": "node --test tests/admin-token-contrast.test.mjs",
