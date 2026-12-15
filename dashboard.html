@@ -86,7 +86,7 @@
 <link rel="stylesheet" href="assets/css/paginas/dashboard-pasar-lista.css?v=ds-51-final-consolidation">
 <link rel="stylesheet" href="assets/css/paginas/dashboard-ranking.css?v=ds-51-final-consolidation">
 <link rel="stylesheet" href="assets/css/paginas/dashboard-month-tramos.css?v=ds-51-final-consolidation">
-<link rel="stylesheet" href="assets/css/paginas/dashboard-access-workbench.css?v=ds-51-palettes">
+<link rel="stylesheet" href="assets/css/paginas/dashboard-access-workbench.css?v=kja059-modalidad-3">
 <link rel="stylesheet" href="assets/css/paginas/dashboard-admin-field-controls.css?v=ds-51-scoped-menu">
 <link rel="stylesheet" href="assets/css/paginas/dashboard-admin-organization.css?v=ds-51-final-geometry">
 <link rel="stylesheet" href="assets/css/paginas/dashboard-herramientas-calidas.css?v=2">
@@ -2830,6 +2830,12 @@
             <header><small>POLÍTICA DE MARCADO</small><h3>Reglas activas</h3><p>La tolerancia y la evidencia aplican también al dashboard personal.</p></header>
             <form id="admin-access-settings">
               <label class="admin-policy-number"><span><b>Tolerancia</b><small>Minutos después de la entrada</small></span><span><input type="number" id="admin-access-tolerance" min="0" max="120" required><i>min</i></span></label>
+              <fieldset class="admin-policy-modalities" id="admin-access-modalities" aria-describedby="admin-access-modalities-note">
+                <legend><b>Tolerancia por modalidad</b><small>Minutos después de la entrada, según cómo trabaja la persona ese día</small></legend>
+                <div class="admin-modality-row" data-mode="presencial"><span class="admin-modality-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V6l8-3 8 3v15M9 21v-5h6v5M8 9h1m6 0h1M8 13h1m6 0h1"/></svg></span><label for="admin-access-tolerance-presencial"><b>Presencial</b><small>En la oficina, dentro del radio de 1 km</small></label><span class="admin-modality-input"><input type="number" id="admin-access-tolerance-presencial" min="0" max="120" inputmode="numeric"><i>min</i></span><details class="admin-modality-people" id="admin-access-people-presencial"><summary>Cargando personas…</summary><ul></ul></details></div>
+                <div class="admin-modality-row" data-mode="virtual"><span class="admin-modality-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/></svg></span><label for="admin-access-tolerance-virtual"><b>Virtual</b><small>Desde casa u otro lugar, con el dashboard</small></label><span class="admin-modality-input"><input type="number" id="admin-access-tolerance-virtual" min="0" max="120" inputmode="numeric"><i>min</i></span><details class="admin-modality-people" id="admin-access-people-virtual"><summary>Cargando personas…</summary><ul></ul></details></div>
+                <p class="admin-modality-note" id="admin-access-modalities-note" role="status"></p>
+              </fieldset>
               <label class="admin-policy-toggle fixed"><span><b>Evidencia obligatoria</b><small>Regla fija para todas las personas</small></span><input type="checkbox" id="admin-access-evidence" checked disabled aria-disabled="true"><i></i></label>
               <div class="admin-office-rule" id="admin-office-rule">
                 <div class="admin-office-heading"><span class="admin-office-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-5.1 6-11a6 6 0 1 0-12 0c0 5.9 6 11 6 11Z"/><circle cx="12" cy="10" r="2"/></svg></span><span><b>Ubicación de la oficina</b><small id="admin-office-status">Aún no configurada</small></span><span class="admin-office-radius">Radio 1 km</span></div>
@@ -3948,7 +3954,7 @@
 <script src="assets/js/dashboard-month-day-detail.js?v=13-archive1"></script>
 <script src="assets/js/dashboard-days-off-planner.js?v=1"></script>
 <script src="assets/js/dashboard-admin-mes.js?v=ds-51-specialized"></script>
-<script src="assets/js/dashboard-admin-acceso.js?v=60-reglas"></script>
+<script src="assets/js/dashboard-admin-acceso.js?v=63-modalidad"></script>
 <script src="assets/js/dashboard-admin-roles.js?v=ds-51-scoped-menu"></script>
 <script src="assets/js/dashboard-assignment-loading.js?v=50-1"></script>
 <script src="assets/js/dashboard-admin-cierre.js?v=56-listado"></script>
@@ -4001,7 +4007,7 @@
 <script src="assets/js/dashboard-facebook-report.js?v=ds-51-exportaciones"></script>
 <script src="assets/js/dashboard-pausa-activa.js?v=ui-original-35-2"></script>
 <script src="assets/js/dashboard-guided-tour.js?v=retirada-35-1"></script>
-<script src="assets/js/dashboard-access-workbench.js?v=2"></script>
+<script src="assets/js/dashboard-access-workbench.js?v=3-modalidad"></script>
 <script src="assets/js/dashboard-admin-field-controls.js?v=1"></script>
 <script src="assets/js/dashboard-contract-areas.js?v=51-1"></script>
 <script src="assets/js/dashboard-role-history.js?v=1"></script>

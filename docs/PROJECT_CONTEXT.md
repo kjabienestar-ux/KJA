@@ -1,5 +1,6 @@
 # KJA — contexto vigente
 
+[KJA-059](tasks/KJA-059.md) · REVISAR. Reglas de marcado con tolerancia presencial y virtual por separado; rama `cambios-horarios` lista para PR. Migración en supabase/migrations sin ejecutar: hasta aplicarla rige la tolerancia general.
 [KJA-058](tasks/KJA-058.md) · REVISAR. Reporte PDF de contratos con dos barras y modal para área o equipo completo; versión probada en localhost. PR separado del retiro de imágenes. Publicación y ensayo autenticado pendientes.
 [KJA-032](tasks/KJA-032.md) · REVISAR. Retiro sin respaldo: selección privada de 4.924 imágenes (~590 MB). Soporte Supabase aplicado/verificado; ejecutor probado. Pendientes publicar visor e introducir acceso de Storage; sin borrados reales.
 
