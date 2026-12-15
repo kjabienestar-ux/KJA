@@ -34,7 +34,7 @@
     move(host.querySelector('.admin-route-card'),panels.enlaces);
     move(host.querySelector('.admin-policy-card'),panels.reglas);
     const form=document.getElementById('admin-access-settings');options=document.createElement('div');options.className='aw-rule-options';form.prepend(options);
-    ['.admin-policy-number','.admin-policy-toggle.fixed','.admin-policy-toggle.legacy','.admin-link-security','.admin-policy-updated','#admin-access-save'].forEach(selector=>move(host.querySelector(selector),options));
+    ['.admin-policy-number','.admin-policy-modalities','.admin-policy-toggle.fixed','.admin-policy-toggle.legacy','.admin-link-security','.admin-policy-updated','#admin-access-save'].forEach(selector=>move(host.querySelector(selector),options));
     move(host.querySelector('.admin-legacy-link'),panels.enlaces);
     select('equipo');
     if(typeof renderAccessPeople==='function')renderAccessPeople();

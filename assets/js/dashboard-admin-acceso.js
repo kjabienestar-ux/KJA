@@ -33,7 +33,9 @@ async function loadAdminAccess(){
   const request=++APP.adminAccessRequest,button=$('admin-refresh');button.disabled=true;accessMessage('');
   const pager=$('admin-access-pagination');if(pager&&!APP.adminAccess)pager.hidden=true;
   if(!APP.adminAccess)$('admin-access-list').innerHTML='<p class="admin-empty">Revisando accesos del equipo…</p>';
-  const [{data,error},{data:geoData,error:geoError}]=await Promise.all([db.rpc('dash_admin_marcado'),db.rpc('dash_admin_geocerca')]);
+  // Tolerancia por modalidad y horarios del equipo son opcionales: si fallan, Acceso funciona como antes.
+  const optional=request=>Promise.resolve().then(()=>request()).then(result=>result,error=>({error}));
+  const [{data,error},{data:geoData,error:geoError},tolerances,team]=await Promise.all([db.rpc('dash_admin_marcado'),db.rpc('dash_admin_geocerca'),optional(()=>db.rpc('dash_admin_tolerancias')),optional(()=>db.rpc('dash_admin_equipo',{p_incluir_inactivos:false}))]);
   if(request!==APP.adminAccessRequest)return;button.disabled=false;
   if(error||!data?.ok||geoError||!geoData?.ok){
     APP.adminAccess=null;
@@ -42,13 +44,62 @@ async function loadAdminAccess(){
     $('admin-access-list').innerHTML='<p class="admin-empty">La información de acceso no está disponible.</p>';return false;
   }
   data.config={...(data.config||{}),...(geoData.config||{})};
+  data.tolerancias=tolerances;data.equipo=team?.data?.ok&&Array.isArray(team.data.personas)?team.data.personas:null;
   APP.adminAccess=data;renderAdminAccess();return true;
+}
+
+// KJA-059 · Tolerancia por modalidad. Disponible cuando Supabase tiene dash_admin_tolerancias (migración sin ejecutar aún).
+const ACCESS_WEEKDAYS=['','Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],ACCESS_WEEKDAY_LETTERS=['','L','M','X','J','V','S','D'];
+function accessModalityState(data){
+  const result=data?.tolerancias,error=result?.error;
+  if(!error&&result?.data?.ok)return {installed:true,presencial:Number(result.data.presencial),virtual:Number(result.data.virtual)};
+  return {installed:false,missing:!!error&&(error.code==='PGRST202'||String(error.message||'').includes('dash_admin_tolerancias'))};
+}
+// Días de cada modalidad según el horario vigente (misma regla que Supabase: sin modalidad y laborable = virtual).
+function accessModalityDays(person){
+  const schedule=person.horario_vigente||person.horario_semanal||{},workdays=(person.dias_laborables||[]).map(Number),days={presencial:[],virtual:[],opcional:[]};
+  for(let day=1;day<=7;day++){const mode=schedule[String(day)]?.mod||(workdays.includes(day)?'virtual':'');if(days[mode])days[mode].push(day);}
+  return days;
+}
+function renderAccessModalities(cfg){
+  const data=APP.adminAccess,state=accessModalityState(data),general=cfg.tolerancia_min??15,people=data.equipo;
+  APP.adminAccessModalities=state;const block=$('admin-access-modalities');if(block)block.dataset.state=state.installed?'instalado':'pendiente';
+  for(const mode of ['presencial','virtual']){
+    const input=$('admin-access-tolerance-'+mode);if(!input)continue;
+    // Solo lectura y no disabled: el cargador del panel restaura disabled al terminar y lo volvería editable.
+    input.value=state.installed?state[mode]:general;input.readOnly=!state.installed;input.required=state.installed;
+  }
+  // Con la tolerancia por modalidad instalada, la general solo queda como respaldo y no se muestra.
+  const generalRow=$('admin-access-tolerance')?.closest('label');if(generalRow)generalRow.hidden=state.installed;
+  const optionalPeople=people?people.filter(p=>accessModalityDays(p).opcional.length).length:0;
+  const note=state.installed?'Se aplica según la modalidad de la jornada: la del horario vigente o la elegida en días opcionales. Las marcas ya registradas no cambian.'
+    :state.missing?`Falta instalar el cambio en Supabase (KJA-059). Mientras tanto, ambas modalidades usan la tolerancia general: ${general} min.`
+    :`No se pudo consultar la tolerancia por modalidad. Por ahora se aplica la tolerancia general: ${general} min.`;
+  $('admin-access-modalities-note').textContent=note+(optionalPeople?` ${optionalPeople} ${optionalPeople===1?'persona tiene':'personas tienen'} días opcionales: ese día rige la modalidad que elija.`:'');
+  for(const mode of ['presencial','virtual']){
+    const box=$('admin-access-people-'+mode);if(!box)continue;
+    const summary=box.querySelector('summary'),list=box.querySelector('ul');
+    if(!people){summary.textContent='Personas no disponibles';list.innerHTML='';continue;}
+    const rows=people.map(person=>({person,area:String(person.area||'').trim()||'Sin área',days:accessModalityDays(person)[mode]})).filter(item=>item.days.length);
+    summary.textContent=rows.length?`${rows.length} ${rows.length===1?'persona':'personas'} · Ver días`:`Nadie con días ${mode==='presencial'?'presenciales':'virtuales'}`;
+    // Agrupado por área (orden alfabético) y, dentro de cada área, por nombre.
+    const groups=new Map();
+    for(const row of rows.sort((a,b)=>a.area.localeCompare(b.area,'es')||String(a.person.nombre).localeCompare(String(b.person.nombre),'es'))){
+      if(!groups.has(row.area))groups.set(row.area,[]);groups.get(row.area).push(row);
+    }
+    list.innerHTML=[...groups].map(([area,items])=>`<li class="admin-modality-group"><div class="admin-modality-area"><span>${esc(area)}</span><small>${items.length}</small></div><ul>${items.map(accessModalityPerson).join('')}</ul></li>`).join('');
+  }
+}
+// Una fila por persona: iniciales, nombre y la semana con sus días de la modalidad marcados.
+function accessModalityPerson({person,days}){
+  const week=[1,2,3,4,5,6,7].map(day=>`<i${days.includes(day)?' class="on"':''}>${ACCESS_WEEKDAY_LETTERS[day]}</i>`).join('');
+  return `<li class="admin-modality-person"><span class="avatar" aria-hidden="true">${esc(initials(person.nombre))}</span><span><b>${esc(person.nombre)}</b><span class="admin-modality-week" role="img" aria-label="Días: ${days.map(day=>ACCESS_WEEKDAYS[day]).join(', ')}">${week}</span></span></li>`;
 }
 
 function renderAdminAccess(){
   const data=APP.adminAccess;if(!data)return;const cfg=data.config||{},summary=data.resumen||{},urls=accessUrls();
   $('admin-portal-url').value=urls.portal;$('admin-activation-url').value=urls.activation;
-  $('admin-access-tolerance').value=cfg.tolerancia_min??15;$('admin-access-evidence').checked=true;$('admin-access-evidence').disabled=true;$('admin-access-legacy').checked=!!cfg.activo;
+  $('admin-access-tolerance').value=cfg.tolerancia_min??15;renderAccessModalities(cfg);$('admin-access-evidence').checked=true;$('admin-access-evidence').disabled=true;$('admin-access-legacy').checked=!!cfg.activo;
   $('admin-office-lat').value=cfg.oficina_lat??'';$('admin-office-lon').value=cfg.oficina_lon??'';
   const officeReady=cfg.oficina_lat!==null&&cfg.oficina_lat!==undefined&&cfg.oficina_lon!==null&&cfg.oficina_lon!==undefined&&Number.isFinite(Number(cfg.oficina_lat))&&Number.isFinite(Number(cfg.oficina_lon));
   OFFICE_ORIGINAL=officeReady?{lat:Number(cfg.oficina_lat),lon:Number(cfg.oficina_lon)}:null;OFFICE_SELECTED_LABEL='';
@@ -216,6 +267,9 @@ function applyOfficeCoordinates(){
 async function saveAccessSettings(event){
   event.preventDefault();accessMessage('');const tolerance=Number($('admin-access-tolerance').value),active=$('admin-access-legacy').checked,evidence=true,latText=$('admin-office-lat').value.trim(),lonText=$('admin-office-lon').value.trim(),officeLat=Number(latText),officeLon=Number(lonText),officeReady=!!latText&&!!lonText&&validOfficePoint(officeLat,officeLon);
   if(!Number.isInteger(tolerance)||tolerance<0||tolerance>120)return accessMessage('La tolerancia debe ser un número entero entre 0 y 120 minutos.',true);
+  const modality=APP.adminAccessModalities,presencial=Number($('admin-access-tolerance-presencial')?.value),virtual=Number($('admin-access-tolerance-virtual')?.value);
+  if(modality?.installed&&[presencial,virtual].some(value=>!Number.isInteger(value)||value<0||value>120))return accessMessage('La tolerancia presencial y la virtual deben ser números enteros entre 0 y 120 minutos.',true);
+  const modalityChanged=!!modality?.installed&&(presencial!==modality.presencial||virtual!==modality.virtual);
   if((!!latText)!=(!!lonText)||((latText||lonText)&&!officeReady))return accessMessage('Revisa la latitud y longitud: ambas deben ser coordenadas válidas.',true);
   const point=officeReady?{lat:officeLat,lon:officeLon}:null,locationChanged=officePointChanged(point);
   if(OFFICE_ORIGINAL&&!point)return accessMessage('La ubicación oficial no puede quedar vacía. Selecciona otro punto para reemplazarla.',true);
@@ -227,7 +281,11 @@ async function saveAccessSettings(event){
   try{
     const {data,error}=await db.rpc('dash_admin_guardar_reglas',{p_tolerancia:tolerance,p_activo:active,p_exigir_evidencia:evidence,p_oficina_lat:officeReady?officeLat:null,p_oficina_lon:officeReady?officeLon:null,p_radio_presencial_m:OFFICE_RADIUS_M});
     if(error||!data?.ok)return accessMessage(data?.motivo==='sin_permiso'?'Solo Dirección puede cambiar la ubicación oficial.':data?.motivo==='configuracion'?'Revisa los valores de configuración.':'No se pudieron guardar las reglas.',true);
-    await loadAdminAccess();toast(locationChanged?'Ubicación oficial y radio presencial actualizados.':'Reglas de marcado actualizadas.');
+    if(modalityChanged){
+      const saved=await db.rpc('dash_admin_guardar_tolerancias',{p_presencial:presencial,p_virtual:virtual});
+      if(saved.error||!saved.data?.ok){await loadAdminAccess();return accessMessage(saved.data?.motivo==='sin_permiso'?'Solo Dirección puede cambiar la tolerancia por modalidad.':saved.data?.motivo==='sesion'?'Tu sesión venció. Vuelve a ingresar para guardar la tolerancia por modalidad.':'Las demás reglas se guardaron, pero no la tolerancia por modalidad. Inténtalo nuevamente.',true);}
+    }
+    await loadAdminAccess();toast(locationChanged?'Ubicación oficial y radio presencial actualizados.':modalityChanged?`Tolerancia actualizada: presencial ${presencial} min · virtual ${virtual} min.`:'Reglas de marcado actualizadas.');
   }catch(error){accessMessage('No pudimos guardar los cambios. Revisa tu conexión e inténtalo nuevamente.',true)}
   finally{button.disabled=false;button.textContent='Guardar reglas'}
 }

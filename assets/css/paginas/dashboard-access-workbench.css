@@ -220,6 +220,7 @@
     background:var(--kja-surface-opaque);border-color:var(--kja-surface-border);
   }
   #portal #admin-access-settings .admin-policy-number>span:last-child,
+  #portal #admin-access-settings .admin-modality-input,
   #portal #admin-access-settings .admin-office-search>span,
   #portal #admin-access-settings .admin-office-coordinates input{
     border-color:var(--kja-field-border);background:var(--kja-surface-opaque);border-radius:var(--kja-radius-control);
@@ -228,17 +229,20 @@
     color:var(--kja-text-secondary);font-size:var(--kja-type-caption-size);
   }
   #portal #admin-access-settings .admin-policy-number>span:focus-within,
+  #portal #admin-access-settings .admin-modality-input:focus-within,
   #portal #admin-access-settings .admin-office-search>span:focus-within,
   #portal #admin-access-settings .admin-office-coordinates input:focus-visible,
   #portal #admin-access-settings .admin-policy-toggle input:focus-visible+i{
     outline:var(--kja-focus-ring-width) solid var(--kja-focus);outline-offset:var(--kja-focus-ring-offset);box-shadow:var(--kja-field-focus-shadow);
   }
-  #portal #view-gestion #admin-access-settings :is(#admin-access-tolerance,#admin-office-search){
+  #portal #view-gestion #admin-access-settings :is(#admin-access-tolerance,#admin-access-tolerance-presencial,#admin-access-tolerance-virtual,#admin-office-search){
     background:transparent!important;border:0!important;box-shadow:none!important;
   }
-  #portal #view-gestion #admin-access-settings :is(#admin-access-tolerance,#admin-office-search):focus{
+  #portal #view-gestion #admin-access-settings :is(#admin-access-tolerance,#admin-access-tolerance-presencial,#admin-access-tolerance-virtual,#admin-office-search):focus{
     outline:none!important;box-shadow:none!important;
   }
+  /* KJA-059: sin la migración, la tolerancia por modalidad se muestra atenuada y de solo lectura. */
+  #portal #view-gestion #admin-access-settings .admin-modality-input input:read-only{color:var(--kja-text-secondary)}
   /* El enlace de solo lectura y Copiar comparten el borde, no el foco. */
   #portal #view-gestion #admin-access-section .admin-route-link{
     background:var(--kja-surface-opaque);border-radius:var(--kja-radius-control);border-color:var(--kja-field-border);
@@ -262,4 +266,39 @@
   #portal #admin-access-settings button[data-kind=secondary]{
     background:var(--kja-surface-opaque);color:var(--kja-action-secondary);border:1px solid var(--kja-field-border);
   }
+}
+
+/* KJA-059 · Tolerancia por modalidad: presencial y virtual separados, cada uno con su tolerancia y sus personas. */
+@media(min-width:901px){
+  #portal .aw-workbench .admin-policy-modalities{display:grid;gap:var(--kja-space-8);margin:0;padding:12px 0;border:0;border-bottom:1px solid var(--kja-divider-subtle);min-width:0}
+  #portal .aw-workbench .admin-policy-modalities legend{float:left;width:100%;padding:0;margin:0 0 2px}
+  #portal .aw-workbench .admin-policy-modalities legend b{display:block;font-size:13px;font-weight:600;color:var(--kja-text-primary)}
+  #portal .aw-workbench .admin-policy-modalities legend small{display:block;font-size:11px;line-height:1.45;color:var(--kja-text-secondary)}
+  #portal .aw-workbench .admin-modality-row{clear:both;display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:10px;border:1px solid var(--kja-divider-subtle);border-radius:var(--kja-radius-control);background:var(--kja-surface-white)}
+  #portal .aw-workbench .admin-modality-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--kja-surface-canvas);color:var(--kja-action-primary)}
+  #portal .aw-workbench .admin-modality-row[data-mode="presencial"] .admin-modality-icon{background:var(--kja-status-bg);color:var(--kja-status-text)}
+  #portal .aw-workbench .admin-modality-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #portal .aw-workbench .admin-modality-row>label{min-width:0;cursor:pointer}
+  #portal .aw-workbench .admin-modality-row>label b{display:block;font-size:13px;font-weight:600;color:var(--kja-text-primary)}
+  #portal .aw-workbench .admin-modality-row>label small{display:block;font-size:11px;line-height:1.4;color:var(--kja-text-secondary)}
+  #portal .aw-workbench .admin-modality-input{display:flex;align-items:center;gap:4px;padding-right:8px;border:1px solid var(--kja-field-border);border-radius:var(--kja-radius-control)}
+  #portal .aw-workbench .admin-modality-input input{width:44px;height:34px;padding:0 4px;border:0;background:transparent;color:var(--kja-text-primary);font-family:inherit;font-size:13px;font-weight:600;line-height:1;text-align:center}
+  #portal .aw-workbench .admin-modality-input input:read-only{color:var(--kja-text-secondary);cursor:not-allowed}
+  #portal .aw-workbench .admin-modality-input i{font-size:11px;font-style:normal;color:var(--kja-text-secondary)}
+  #portal .aw-workbench .admin-modality-people{grid-column:1/-1;min-width:0;font-family:var(--kja-font-ui);font-size:11px}
+  #portal .aw-workbench .admin-modality-people summary{cursor:pointer;width:max-content;max-width:calc(100% - 40px);margin-left:40px;min-height:0;padding:2px 0;font-size:11px;color:var(--kja-action-primary);font-weight:600}
+  /* Personas agrupadas por área, una por fila, con la semana marcada en el color de la modalidad. */
+  #portal .aw-workbench .admin-modality-people>ul{display:grid;gap:var(--kja-space-12);max-height:360px;overflow:auto;margin:8px 0 0;padding:10px 2px 2px 0;border-top:1px solid var(--kja-divider-subtle);list-style:none}
+  #portal .aw-workbench .admin-modality-area{display:flex;align-items:center;justify-content:space-between;gap:var(--kja-space-8);margin:0 0 6px;font-size:10px;font-weight:700;letter-spacing:.08em;line-height:1.3;text-transform:uppercase;color:var(--kja-text-secondary)}
+  #portal .aw-workbench .admin-modality-area small{min-width:20px;padding:1px 6px;border-radius:999px;background:var(--kja-surface-canvas);font-size:10px;font-weight:600;letter-spacing:0;text-align:center;color:var(--kja-text-secondary)}
+  #portal .aw-workbench .admin-modality-group>ul{margin:0;padding:0;list-style:none;border:1px solid var(--kja-divider-subtle);border-radius:10px;overflow:hidden;background:var(--kja-surface-opaque)}
+  #portal .aw-workbench .admin-modality-person{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center;padding:9px 10px}
+  #portal .aw-workbench .admin-modality-person+.admin-modality-person{border-top:1px solid var(--kja-divider-subtle)}
+  #portal .aw-workbench .admin-modality-person .avatar{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--kja-surface-accent-tint);color:var(--kja-action-primary);font-size:10px;font-weight:700}
+  #portal .aw-workbench .admin-modality-person b{display:block;font-size:12px;font-weight:600;line-height:1.3;color:var(--kja-text-primary);overflow-wrap:anywhere}
+  #portal .aw-workbench .admin-modality-week{display:flex;gap:3px;margin-top:5px}
+  #portal .aw-workbench .admin-modality-week i{display:grid;place-items:center;width:18px;height:18px;border:1px solid var(--kja-divider-subtle);border-radius:5px;font-size:9px;font-style:normal;font-weight:600;line-height:1;color:var(--kja-text-secondary)}
+  #portal .aw-workbench .admin-modality-row[data-mode="presencial"] .admin-modality-week i.on{border-color:transparent;background:var(--kja-action-secondary);color:var(--kja-surface-white)}
+  #portal .aw-workbench .admin-modality-row[data-mode="virtual"] .admin-modality-week i.on{border-color:transparent;background:var(--kja-action-primary);color:var(--kja-surface-white)}
+  #portal .aw-workbench .admin-modality-note{margin:0;font-size:11px;line-height:1.45;color:var(--kja-text-secondary)}
 }

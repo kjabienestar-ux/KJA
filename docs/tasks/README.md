@@ -1,6 +1,7 @@
 
 # Tareas de KJA
 
+- [KJA-059 — Tolerancia de marcado por modalidad](KJA-059.md).
 - [KJA-058 — Finalización de contratos por área o equipo completo](KJA-058.md).
 - [KJA-032 — Retiro definitivo de imágenes sin respaldo](KJA-032.md).
 
