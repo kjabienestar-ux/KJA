@@ -20,7 +20,8 @@
       clock.setAttribute('aria-label',`Hora de ${name} (24 horas)`);
       const option=(value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;return o;};
       clock.append(option('','Hora'));
-      for(let h=0;h<24;h++)for(let m=0;m<60;m+=15){const value=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;clock.append(option(value,value));}
+      const interval=input.closest('[data-facebook-day]')?60:30;
+      for(let h=0;h<24;h++)for(let m=0;m<60;m+=interval){const value=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;clock.append(option(value,value));}
       wrap.append(clock);input.after(wrap);input.hidden=true;
       const sync=()=>{
         const value=normalize(input.value);

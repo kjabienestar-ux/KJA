@@ -201,3 +201,5 @@
 /* «Cuenta como» se oculta con un solo vínculo; su selector personalizado (af-control) debe ocultarse con él y ocupar la misma fila cuando se muestra. */
 #admin-person-modal .admin-schedule-grid:not(.mixed) .schedule-link + .af-control { display: none; }
 #admin-person-modal .admin-schedule-row .schedule-link + .af-control { grid-column: 2/-1; }
+
+@media (min-width:901px){#admin-person-modal .admin-schedule-row.off :is(.editor-clock-select:disabled,.af-trigger:disabled){background:#e4e0dc;color:#625b55;border-color:#bdb5ae;opacity:1}}

@@ -612,3 +612,5 @@
   #pw-profile-dialog :is(.pw-profile-nav,.pw-modal-head,.pw-modal-foot){background:var(--kja-surface-opaque)}
   #pw-profile-dialog .pw-profile-tabs button{white-space:nowrap}
 }
+
+@media (min-width:901px){#admin-person-modal.pw-legacy-editor .pw-inline-form .pw-shift-day:has([data-pw-day-mode] option[value="no_gestiona"]:checked) :is(input:disabled,.af-trigger:disabled){background:#e4e0dc;color:#625b55;border-color:#bdb5ae;opacity:1}}

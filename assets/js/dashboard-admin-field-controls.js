@@ -22,12 +22,16 @@
   }
   function renderTime(c){
     let [hour,minute]=(c.input.value||'08:00').slice(0,5).split(':');
+    const schedule=c.input.matches('[data-pw-day-start],[data-pw-day-end]');
+    const minutes=schedule?['00','30']:Array.from({length:60},(_,i)=>String(i).padStart(2,'0'));
+    if(!minutes.includes(minute))minutes.push(minute);
+    minutes.sort();
     const head=document.createElement('header');head.textContent=c.name+' · 24 horas';
     const columns=document.createElement('div');columns.className='af-clock-columns';
-    [['Hora',24,hour],['Minuto',60,minute]].forEach(([label,count,selected],column)=>{
+    [['Hora',Array.from({length:24},(_,i)=>String(i).padStart(2,'0')),hour],['Minuto',minutes,minute]].forEach(([label,values,selected],column)=>{
       const group=document.createElement('section'),title=document.createElement('b');title.textContent=label;group.append(title);
       const list=document.createElement('div');list.className='af-clock-list';list.setAttribute('role','group');list.setAttribute('aria-label',label);
-      for(let i=0;i<count;i++){const value=String(i).padStart(2,'0'),b=button(value,()=>{if(column===0)hour=value;else minute=value;list.querySelectorAll('button').forEach(x=>{x.setAttribute('aria-pressed',String(x===b));x.tabIndex=x===b?0:-1;});});b.setAttribute('aria-pressed',String(value===selected));b.setAttribute('aria-label',label+' '+value);b.tabIndex=value===selected?0:-1;list.append(b);}group.append(list);columns.append(group);
+      for(const value of values){const b=button(value,()=>{if(column===0)hour=value;else minute=value;list.querySelectorAll('button').forEach(x=>{x.setAttribute('aria-pressed',String(x===b));x.tabIndex=x===b?0:-1;});});b.setAttribute('aria-pressed',String(value===selected));b.setAttribute('aria-label',label+' '+value);b.tabIndex=value===selected?0:-1;list.append(b);}group.append(list);columns.append(group);
     });
     const foot=document.createElement('footer');foot.append(button('Sin hora',()=>{emit(c.input,'');c.sync();close(true);}),button('Cancelar',()=>close(true)),button('Aplicar hora',()=>{emit(c.input,hour+':'+minute);c.sync();close(true);}));c.popup.replaceChildren(head,columns,foot);
   }
