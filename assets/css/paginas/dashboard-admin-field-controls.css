@@ -55,3 +55,5 @@
 @media(min-width:901px) and (hover:hover){
   .af-popup .af-options>button:not(:disabled,[aria-selected=true]):hover,.af-popup .af-clock-list button:not(:disabled,[aria-pressed=true]):hover{background:var(--kja-surface-hover)}
 }
+
+@media (min-width:901px){#pw-shift-dialog .pw-shift-day .af-trigger:disabled{background:#e4e0dc;color:#625b55;border-color:#bdb5ae;opacity:1}}
