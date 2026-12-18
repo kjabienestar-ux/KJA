@@ -25,6 +25,24 @@ test('arrow keys and Home/End move focus and selection together; map refreshes w
   d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));assert.equal(d.activeElement.id,'aw-tab-reglas');
   w.close();
 });
+test('Evidencias is part of the access workbench and follows superadmin visibility',()=>{
+  const {d,w}=setup();
+  const evidence=d.getElementById('aw-tab-evidencias');
+  assert.ok(d.querySelector('#admin-access-section #aw-panel-evidencias #retirement-panel'));
+  assert.equal(d.querySelector('#admin-overview-section #retirement-panel'),null);
+  assert.equal(evidence.hidden,true);
+  w.KJAAccessWorkbench.syncRetirementAccess(true);
+  assert.equal(evidence.hidden,false);
+  d.getElementById('aw-tab-equipo').focus();
+  d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:'End',bubbles:true}));
+  assert.equal(d.activeElement,evidence);
+  assert.equal(d.getElementById('aw-panel-evidencias').hidden,false);
+  w.KJAAccessWorkbench.syncRetirementAccess(false);
+  assert.equal(evidence.hidden,true);
+  assert.equal(d.getElementById('aw-panel-evidencias').hidden,true);
+  assert.equal(d.getElementById('aw-panel-equipo').hidden,false);
+  w.close();
+});
 test('mobile retains original layout and resizing restores the same elements without duplicates',()=>{
   const h=setup(false),{d,w}=h,layout=d.querySelector('.admin-access-layout'),policy=d.querySelector('.admin-policy-card');
   assert.equal(d.querySelector('.aw-tabs'),null);assert.equal(policy.parentNode,layout);
