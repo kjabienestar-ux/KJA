@@ -28,3 +28,7 @@ verify_jwt = false
 # Valida auth.getUser y permisos de Zoom en cada solicitud.
 [functions.zoom-reuniones]
 verify_jwt = false
+
+# Valida al usuario y la sesión vigente del superadministrador dentro del flujo.
+[functions.retiro-evidencias]
+verify_jwt = false

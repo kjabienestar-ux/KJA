@@ -856,6 +856,7 @@ async function openPortal(activeSession,bootstrap=null){
   // El permiso es independiente de Sistemas; el servidor lo resuelve en cada arranque.
   APP.access.superadmin=access?.superadmin===true;
   window.KJAAdminAccounts?.bootstrap(APP.access.superadmin);
+  window.KJAAccessWorkbench?.syncRetirementAccess(APP.access.superadmin&&APP.access.rol==='direccion');
   const now=new Date(), lima=new Date(new Intl.DateTimeFormat('en-US',{timeZone:'America/Lima',year:'numeric',month:'numeric',day:'numeric'}).format(now));
   APP.year=lima.getFullYear(); APP.month=lima.getMonth()+1;
   $('access').hidden=true;
@@ -3008,7 +3009,7 @@ async function showAdminSection(section){
   if(section!=='lista'){window.kjaListDatePicker?.close();window.kjaListAreaPicker?.close();}
   if(!APP.access.acceso_panel||!panelPermite('gestion'))return;
   if(APP.adminSection==='seguimiento'&&section!=='seguimiento'&&window.KJASeguimiento?.canLeave()===false)return;
-  if(section==='marcado'&&APP.access.rol!=='direccion'){toast('Acceso y marcado está reservado a Dirección.',true);section='overview'}
+  if(section==='marcado'&&APP.access.rol!=='direccion'){toast('Esta sección está reservada a Dirección.',true);section='overview'}
   if(section==='control'&&APP.access.rol!=='direccion'){toast('El control diario está reservado a Dirección.',true);section='overview'}
   if(section==='roles'&&!(APP.identity.isSystem&&APP.access.rol==='direccion')){toast('Los roles están reservados al administrador de sistemas.',true);section='overview'}
   if(section==='ranking'&&APP.access.rol!=='direccion')section='overview';
@@ -3033,6 +3034,9 @@ async function showAdminSection(section){
   if($('view-gestion'))$('view-gestion').dataset.adminSection=APP.adminSection;
   if($('portal'))$('portal').dataset.adminSection=APP.adminSection;
   if(document.body)document.body.dataset.adminSection=APP.adminSection;
+  if((APP.adminSection==='overview'||APP.adminSection==='marcado')&&APP.access.superadmin&&APP.access.rol==='direccion'){
+    void window.KJAEvidenceRetirement?.load(db,APP.sessionUid);
+  }
   document.querySelectorAll('[data-admin-section]').forEach(b=>{
     const active=!!b.closest('.admin-section-nav')&&b.dataset.adminSection===APP.adminSection;
     b.classList.toggle('active',active);
