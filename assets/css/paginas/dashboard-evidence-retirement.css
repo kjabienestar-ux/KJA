@@ -1,0 +1,265 @@
+#retirement-panel, #retirement-dialog {
+  --retirement-ink: #282622;
+  --retirement-muted: #635b53;
+  --retirement-surface: #fcfaf7;
+  --retirement-subtle: #f5f0e8;
+  --retirement-line: #ded6cb;
+  --retirement-accent: #93472f;
+  --retirement-accent-hover: #793a27;
+  --retirement-tint: #f2e2d5;
+  --retirement-danger: #922e43;
+  --retirement-danger-bg: #ffe8ed;
+  --retirement-success: #12604d;
+  --retirement-success-bg: #e4f7f0;
+  background: var(--retirement-surface);
+  color: var(--retirement-ink);
+  font: 14px/1.5 Inter, system-ui, sans-serif;
+}
+
+#retirement-panel {
+  border: 1px solid var(--retirement-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.retirement-card-head, .retirement-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+}
+.retirement-card-head h3, .retirement-dialog-head h2 {
+  margin: 0;
+  font: 700 20px/1.25 Inter, system-ui, sans-serif;
+  letter-spacing: -.025em;
+  color: var(--retirement-ink);
+}
+.retirement-card-head p, .retirement-dialog-body p {
+  margin: 4px 0 0;
+  color: var(--retirement-muted);
+}
+.retirement-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--retirement-tint);
+  color: var(--retirement-accent);
+}
+.retirement-icon svg { width: 22px; height: 22px; }
+.retirement-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  margin-left: auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--retirement-subtle);
+  color: var(--retirement-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.retirement-state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.retirement-state[data-tone="ready"] { background: var(--retirement-tint); color: var(--retirement-accent); }
+.retirement-state[data-tone="done"] { background: var(--retirement-success-bg); color: var(--retirement-success); }
+.retirement-state[data-tone="error"] { background: var(--retirement-danger-bg); color: var(--retirement-danger); }
+
+.retirement-card-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  border-block: 1px solid var(--retirement-line);
+}
+.retirement-cycle, .retirement-reminder { padding: 20px 24px; }
+.retirement-cycle p { margin: 5px 0 0; font-size: 16px; font-weight: 650; overflow-wrap: anywhere; }
+.retirement-caption, .retirement-summary dt {
+  color: var(--retirement-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.retirement-controls { display: flex; gap: 8px; }
+.retirement-controls button { margin-top: 14px; }
+.retirement-reminder {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  border-left: 1px solid var(--retirement-line);
+}
+.retirement-reminder > span:first-child { display: grid; gap: 4px; }
+.retirement-reminder strong { font-size: 14px; }
+.retirement-reminder small { color: var(--retirement-muted); font-size: 13px; }
+.retirement-switch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+}
+#retirement-panel .retirement-switch input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.retirement-switch > span {
+  display: flex;
+  align-items: center;
+  width: 42px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid #897c70;
+  background: #e9e1d8;
+}
+.retirement-switch > span::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #6e6056;
+}
+.retirement-switch input:checked + span { justify-content: flex-end; background: var(--retirement-accent); border-color: var(--retirement-accent); }
+.retirement-switch input:checked + span::before { background: #fff; }
+.retirement-switch input:disabled { cursor: default !important; }
+.retirement-switch input:disabled + span { opacity: .55; }
+.retirement-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  background: var(--retirement-subtle);
+  color: var(--retirement-muted);
+  font-size: 13px;
+}
+.retirement-card-foot svg { flex: 0 0 17px; width: 17px; height: 17px; }
+
+@media (min-width: 901px) {
+  .retirement-card-head { padding: 18px 24px; gap: 16px; }
+  .retirement-card-body { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .retirement-cycle, .retirement-reminder { padding: 18px 24px; }
+  .retirement-cycle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+  }
+  .retirement-range { min-width: 0; flex: 1 1 11rem; }
+  .retirement-cycle p { margin-top: 4px; }
+  .retirement-controls:has(button:not([hidden])) { flex: none; }
+  .retirement-controls:not(:has(button:not([hidden]))) { display: none; }
+  .retirement-controls button { margin-top: 0; }
+  .retirement-reminder { align-items: center; }
+  .retirement-card-foot { padding: 10px 24px; }
+}
+
+#retirement-panel .retirement-button, #retirement-dialog .retirement-button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: 700 13px/1.3 Inter, system-ui, sans-serif;
+  transition: background-color 150ms, border-color 150ms;
+}
+#retirement-panel .retirement-button-primary, #retirement-dialog .retirement-button-primary {
+  background: var(--retirement-accent);
+  color: #fff;
+}
+#retirement-panel .retirement-button-secondary, #retirement-dialog .retirement-button-secondary {
+  background: var(--retirement-surface);
+  border-color: #aa9786;
+  color: var(--retirement-ink);
+}
+#retirement-panel .retirement-button-primary:hover, #retirement-dialog .retirement-button-primary:hover {
+  background: var(--retirement-accent-hover);
+}
+#retirement-panel .retirement-button-secondary:hover, #retirement-dialog .retirement-button-secondary:hover {
+  background: var(--retirement-subtle);
+}
+#retirement-panel button:focus-visible, #retirement-dialog :is(button,input):focus-visible,
+.retirement-switch input:focus-visible + span {
+  outline: 3px solid var(--retirement-accent);
+  outline-offset: 3px;
+}
+
+#retirement-dialog {
+  width: min(560px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid var(--retirement-line);
+  border-radius: 18px;
+  box-shadow: 0 10px 20px rgb(40 38 34 / 11%), 0 32px 72px rgb(40 38 34 / 20%);
+  overscroll-behavior: contain;
+}
+#retirement-dialog::backdrop { background: rgb(40 38 34 / 48%); backdrop-filter: blur(8px); }
+@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce) {
+  #retirement-dialog::backdrop { backdrop-filter: none; }
+}
+.retirement-dialog-head { border-bottom: 1px solid var(--retirement-line); }
+.retirement-dialog-head .retirement-caption { margin: 0 0 3px; }
+.retirement-dialog-head h2 { font-size: 22px; }
+.retirement-dialog-head .retirement-icon-warning { display: none; }
+#retirement-dialog[data-stage="confirm"] .retirement-icon-archive { display: none; }
+#retirement-dialog[data-stage="confirm"] .retirement-icon-warning {
+  display: grid;
+  background: var(--retirement-danger-bg);
+  color: var(--retirement-danger);
+}
+.retirement-dialog-body { display: grid; gap: 16px; padding: 20px 24px; }
+.retirement-dialog-body p { margin: 0; }
+.retirement-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  border: 1px solid var(--retirement-line);
+  border-radius: 12px;
+  background: var(--retirement-subtle);
+}
+.retirement-summary > div { padding: 12px 16px; }
+.retirement-summary > div:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--retirement-line); }
+.retirement-summary > div + div + div { border-left: 1px solid var(--retirement-line); }
+.retirement-summary dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+.retirement-summary > div:first-child dd { font-size: 16px; }
+#retirement-dialog[data-stage="confirm"] #retirement-detail {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--retirement-danger-bg);
+  color: var(--retirement-danger);
+}
+#retirement-scope { font-size: 13px; }
+#retirement-confirm-label { display: grid; gap: 8px; }
+#retirement-confirm-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #897c70;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--retirement-ink);
+  font: inherit;
+}
+.retirement-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--retirement-line);
+  background: var(--retirement-subtle);
+}
+#retirement-dialog #retirement-next[data-destructive="true"]:enabled { background: var(--retirement-danger); }
+#retirement-dialog #retirement-next[data-destructive="true"]:enabled:hover { background: #782437; }
+#retirement-dialog .retirement-button:disabled { color: var(--retirement-muted); background: #e9e1d8; cursor: default; }
