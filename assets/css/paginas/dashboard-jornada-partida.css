@@ -1,0 +1,25 @@
+.jp-card[hidden]{display:none!important}
+.jp-card{border:1px solid #c8dce9;border-radius:14px;background:#f4f9fc;color:#193b52;padding:14px;margin:0 20px 14px;min-width:0}
+.jp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.jp-head strong{font-size:15px;font-weight:750}
+.jp-hours{font-size:12px;color:#325a72;font-weight:650;white-space:nowrap}
+.jp-marks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.jp-step{display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid #dde9ef;border-radius:9px;background:#fff;padding:7px 8px}
+.jp-number{display:grid;place-items:center;border-radius:50%;width:23px;height:23px;background:#e6edf2;color:#425b6b;font-size:11px;font-weight:800}
+.jp-step.is-current{border-color:#589ec4}
+.jp-step.is-done .jp-number{background:#d8f3e9;color:#126b52}
+.jp-info b,.jp-info small{display:block;line-height:1.35}
+.jp-info b{font-size:12px;font-weight:700}
+.jp-info small{font-size:11px;color:#52697a}
+.jp-time{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+.jp-status{font-size:12px;line-height:1.45;margin:9px 0 0;color:#3b586b}
+.jp-action{width:100%;border:0;border-radius:9px;padding:11px 12px;margin-top:9px;background:#075a9c;color:#fff;font-weight:700;cursor:pointer;font-size:13px}
+.jp-action:disabled{background:#d8e5ed;color:#475d6a;cursor:not-allowed}
+.jp-action:focus-visible{outline:3px solid #075a9c;outline-offset:3px}
+.day-card.has-daily-close .jp-card{margin:0 20px 12px;background:#15344b;border-color:#42677d;color:#f2f7fa}
+.day-card.has-daily-close .jp-hours,.day-card.has-daily-close .jp-status,.day-card.has-daily-close .jp-info small{color:#c3d9e8}
+.day-card.has-daily-close .jp-step{background:#223f53;border-color:#526d7f}
+.day-card.has-daily-close .jp-step.is-current{border-color:#7ec4ed}
+.day-card.has-daily-close .jp-action{background:#c6e8ff;color:#0c3655}
+.day-card.has-daily-close .jp-action:disabled{background:#486072;color:#eef5f9}
+#mobile-close-panel .jp-card{margin:0 0 12px}

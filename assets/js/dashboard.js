@@ -3349,7 +3349,10 @@ function adminListCard(person,{canEdit,today,now}){
   const start=person.hora_entrada?String(person.hora_entrada).slice(0,5):'';
   if(today&&!rawState&&['sin_entrada',''].includes(state)&&start&&start>now){label=`Inicia ${fmtTime(person.hora_entrada)}`;tone='wait';}
   const mode={virtual:'Virtual',presencial:'Presencial',opcional:'Opcional',no_gestiona:'No gestiona'}[person.modalidad]||cap(person.modalidad||'Sin modalidad');
-  const hours=person.horas!=null?`${Number(person.horas).toFixed(1).replace('.',',')} h`:'Horario del día';
+  const partida=person.cierre?.jornada_partida;
+  const partidaUI=globalThis.KJAJornadaPartida;
+  const horario=partida?partidaUI?.schedule(partida):null;
+  const hours=partida&&!person.cierre?.salida_at?`${partida.horas_programadas} h programadas`:person.horas!=null?`${Number(person.horas).toFixed(1).replace('.',',')} h`:'Horario del día';
   const name=esc(person.nombre),entryAt=person.marcado_at||person.cierre?.entrada_at;
   const entry=entryAt?`<dd class="${rawState==='T'?'is-late':''}">${esc(fmtTime(entryAt))}</dd>`:'<dd class="is-empty">—</dd>';
   const exit=person.cierre?.salida_at?`<dd>${esc(fmtTime(person.cierre.salida_at))}</dd>`
@@ -3364,9 +3367,9 @@ function adminListCard(person,{canEdit,today,now}){
   const marks=['P','T','J','NG'].map(s=>`<button type="button" class="admin-state-btn apl-mark ${s.toLowerCase()}${rawState===s?' on':''}" data-admin-state="${s}" aria-label="${statusLabel(s,true)}" title="${statusLabel(s,true)}" aria-pressed="${rawState===s}" ${canEdit?'':'disabled'}><span class="apl-mark-label">${s}</span></button>`).join('');
   return `<article class="apl-card" data-admin-person="${person.id}">`+
     `<header class="apl-card-head">${profileAvatarMarkup(person)}<b class="apl-name" title="${name}">${name}</b><span class="apl-state kja-status ${tone}" data-tone="${tone}"><i aria-hidden="true"></i>${esc(label)}</span>`+
-      `<small class="apl-meta"><span class="apl-mode ${esc(person.modalidad||'virtual')}">${esc(mode)}</span>${esc(fmtTime(person.hora_entrada))}–${esc(fmtTime(person.hora_salida))} · ${esc(hours)}</small></header>`+
+      `<small class="apl-meta"><span class="apl-mode ${esc(person.modalidad||'virtual')}">${esc(mode)}</span>${esc(horario||[fmtTime(person.hora_entrada),fmtTime(person.hora_salida)].join('–'))} · ${esc(hours)}</small></header>`+
     `<dl class="apl-facts"><div><dt>Entrada</dt>${entry}</div><div><dt>Salida</dt>${exit}</div><div><dt>Evidencia</dt>${evidence}</div></dl>`+
-    alert+note+
+    (partida&&partidaUI?`<p class="apl-note">Salida primer turno: ${esc(partidaUI.clock(partida.salida_1_at))} · Reingreso: ${esc(partidaUI.clock(partida.entrada_2_at))}</p>`:'')+alert+note+
     `<footer class="apl-card-foot"><span class="admin-state-actions apl-marks" role="group" aria-label="Asistencia de ${name}">${marks}</span>${canEdit?'':`<span class="apl-lock">${ADMIN_LIST_ICONS.lock}Solo lectura</span>`}</footer>`+
   `</article>`;
 }
@@ -4057,6 +4060,7 @@ function dailyCloseGuidePresentation(data){
     ?{stage:'complete',title:'Jornada laboral cerrada',copy:data.puede_compartir?'Tu horario de Facebook está abierto; ya puedes adjuntar las capturas.':`Facebook se habilitará de ${fmtTime(data.compartir_desde)} a ${fmtTime(data.compartir_hasta)}.`}
     :{stage:'complete',title:'Jornada cerrada correctamente',copy:'Entrada, evidencias y salida quedaron registradas.'};
   if(data.estado==='incompleta'&&CLOSE_MODEL.workClosed(data))return {stage:'incomplete',title:'El cierre quedó incompleto',copy:'El plazo terminó sin registrar todos los pasos.'};
+  if(Number(data.jornada_partida?.pendientes||0)>0)return {stage:'evidence',title:'Completa tus marcaciones intermedias',copy:'Registra los dos pasos en sus respectivos horarios.'};
   if(((data.pendientes_salida??data.pendientes)||0)>0)return {stage:'evidence',title:'Completa tus evidencias',copy:'Selecciona cada requisito pendiente para adjuntar las imágenes.'};
   if(data.puede_marcar_salida)return {stage:'exit',title:'Todo listo para salir',copy:'Tus evidencias están completas. Confirma ahora tu salida.'};
   return {stage:'ready',title:'Evidencias completas',copy:`La salida se habilitará desde las ${fmtTime(data.salida_desde)}.`};
@@ -4115,6 +4119,7 @@ function dailyCloseItemMarkup(item,{entry=false}={}){
 }
 
 function dailyPendingWorkLabel(close){
+  if(Number(close?.jornada_partida?.pendientes||0)>0)return 'las marcaciones intermedias pendientes';
   const rpe=(close?.requisitos||[]).some(item=>item.tipo==='rpe'&&!item.completo);
   const assignments=(close?.asignaciones||[]).some(item=>item.estado!=='cancelada'&&!item.completo);
   if(rpe&&assignments)return 'tu RPE y los entregables pendientes';
@@ -4154,6 +4159,8 @@ function renderMobileDailyClose(data,items){
       :`Tu salida quedó registrada a las ${formatAttendanceClock(data.salida_at)}.`;
   }else if(data.estado==='incompleta'&&CLOSE_MODEL.workClosed(data)){
     bannerTitle='Jornada incompleta';bannerCopy='El plazo terminó. Revisa el estado de las tareas que quedaron pendientes.';
+  }else if(Number(data.jornada_partida?.pendientes||0)>0){
+    bannerTitle='Marcaciones intermedias pendientes';bannerCopy='Registra los pasos de tu jornada partida en sus respectivos horarios.';
   }else if(pendingItems.length){
     bannerTitle=`Te ${pendingItems.length===1?'falta':'faltan'} ${pendingItems.length} ${pendingItems.length===1?'pendiente':'pendientes'}`;bannerCopy='Abre cada tarea y adjunta la evidencia solicitada para continuar.';
   }else if(data.puede_marcar_salida){
@@ -4178,6 +4185,8 @@ function renderMobileDailyClose(data,items){
     action.hidden=true;$('mobile-close-footer-title').textContent='Jornada completada';$('mobile-close-footer-copy').textContent=`Salida registrada a las ${formatAttendanceClock(data.salida_at)}.`;
   }else if(data.estado==='incompleta'&&CLOSE_MODEL.workClosed(data)){
     action.hidden=true;$('mobile-close-footer-title').textContent='Jornada incompleta';$('mobile-close-footer-copy').textContent='El plazo terminó sin completar el cierre.';
+  }else if(Number(data.jornada_partida?.pendientes||0)>0){
+    action.hidden=true;$('mobile-close-footer-title').textContent='Marcaciones pendientes';$('mobile-close-footer-copy').textContent='Completa los dos turnos antes de salir.';
   }else if(pendingItems.length){
     action.querySelector('span').textContent='Salida bloqueada';$('mobile-close-footer-title').textContent=`Completa ${pendingItems.length} ${pendingItems.length===1?'pendiente':'pendientes'}`;$('mobile-close-footer-copy').textContent='Toca cada fila pendiente para adjuntar su evidencia.';
   }else if(data.puede_marcar_salida){
@@ -4249,6 +4258,7 @@ function clearDailyCloseLoadError(){
 }
 
 function resetDailyCloseUi(){
+  renderJornadaPartida(null);
   globalThis.KJAHoliday?.render(null);
   $('today-attendance-card')?.classList.remove('has-daily-close','daily-close-pending','daily-close-confirmed-hidden');
   $('mobile-action-mark')?.classList.remove('daily-close-pending','daily-close-confirmed-hidden');
@@ -4256,9 +4266,35 @@ function resetDailyCloseUi(){
   $('day-close').hidden=true;$('mobile-close-panel').hidden=true;clearDailyCloseLoadError();
 }
 
+let PARTIDA_BUSY=false;
+function renderJornadaPartida(data){
+  const plan=data?.ok&&data.aplica?data.jornada_partida:null;
+  for(const id of ['jornada-partida-desktop','jornada-partida-mobile']){
+    globalThis.KJAJornadaPartida?.render($(id),plan,{busy:PARTIDA_BUSY,onMark:markIntermediate});
+  }
+}
+async function markIntermediate(paso){
+  const plan=APP.cierre?.jornada_partida;
+  if(PARTIDA_BUSY||!plan?.disponible||plan.paso!==paso)return;
+  PARTIDA_BUSY=true;renderJornadaPartida(APP.cierre);
+  APP.dailyCloseGeneration++;APP.dailyCloseRequest=null;
+  try{
+    const {data,error}=await db.rpc('dash_marcar_intermedio',{p_paso:paso,p_dispositivo:(navigator.userAgent||'').slice(0,120)});
+    if(error||!data?.ok)throw new Error(data?.motivo==='sesion'?'Tu sesión venció. Vuelve a ingresar.':data?.motivo==='fuera_ventana_o_orden'?'Esta marcación no está disponible ahora.':'No pudimos registrar esta marcación.');
+    APP.cierre=data.resumen;renderDailyClose();
+    toast(paso==='salida_1'?'Salida del primer turno registrada.':'Entrada del segundo turno registrada.');
+  }catch(error){toast(error.message||'No pudimos registrar esta marcación.');}
+  finally{
+    PARTIDA_BUSY=false;
+    APP.dailyCloseGeneration++;APP.dailyCloseRequest=null;
+    renderJornadaPartida(APP.cierre);
+    await loadDailyClose({quiet:true});
+  }
+}
 function renderDailyClose(){
   const data=APP.cierre,section=$('day-close'),card=$('today-attendance-card');if(!section)return;
   globalThis.KJAHoliday?.render(data);
+  renderJornadaPartida(data);
   clearDailyCloseLoadError();
   if(!data?.ok||!data.aplica){section.hidden=true;$('mobile-close-panel').hidden=true;card?.classList.remove('has-daily-close');syncMarkedAttendanceAction();return;}
   const facebookOnly=!!data.solo_comparticiones,entryComplete=!!data.entrada_at,closed=!facebookOnly&&CLOSE_MODEL.workClosed(data);
@@ -4357,6 +4393,9 @@ function renderDailyClose(){
   }else if(data.estado==='incompleta'&&CLOSE_MODEL.workClosed(data)){
     $('day-close-button-caption').textContent='PLAZO FINALIZADO';$('day-close-button-label').textContent='Jornada incompleta';
     dailyCloseMessage('La entrada se conserva, pero esta jornada no suma asistencia ni horas.','is-error');
+  }else if(Number(data.jornada_partida?.pendientes||0)>0){
+    $('day-close-button-caption').textContent='MARCACIONES PENDIENTES';$('day-close-button-label').textContent='Marcar mi salida';
+    dailyCloseMessage('Completa las marcaciones intermedias antes de registrar la salida definitiva.');
   }else if(((data.pendientes_salida??data.pendientes)||0)>0){
     $('day-close-button-caption').textContent='CIERRE PENDIENTE';$('day-close-button-label').textContent='Marcar mi salida';
     const pendingExit=data.pendientes_salida??data.pendientes;
@@ -5169,13 +5208,13 @@ function startMarkSync(){
   clearInterval(APP.markTimer);
   if(!APP.identity.hasPersonal)return;
   void Promise.all([refreshMarkEligibility({quiet:true}),loadDailyClose({quiet:true})]);
-  APP.markTimer=setInterval(()=>{if(!document.hidden&&!MARK_BUSY&&!DAILY_EVIDENCE.busy)void Promise.all([refreshMarkEligibility({quiet:true}),loadDailyClose({quiet:true})]);},60000);
+  APP.markTimer=setInterval(()=>{if(!document.hidden&&!MARK_BUSY&&!DAILY_EVIDENCE.busy&&!PARTIDA_BUSY)void Promise.all([refreshMarkEligibility({quiet:true}),loadDailyClose({quiet:true})]);},60000);
 }
 
 function reloadDashboardIfSafe(){
   if(!DASH_UPDATE_PENDING)return false;
   if(typeof ADMIN_ENTRY!=='undefined'&&(ADMIN_ENTRY.busy||!$('admin-entry-modal').hidden))return false;
-  if(MARK_BUSY||EVIDENCE||!$('mark-modal').hidden)return false;
+  if(MARK_BUSY||PARTIDA_BUSY||EVIDENCE||!$('mark-modal').hidden)return false;
   location.reload();return true;
 }
 async function checkDashboardVersion(){
@@ -5201,7 +5240,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden)return;
   void checkDashboardVersion();
   if(APP.identity.hasPersonal&&!MARK_BUSY)void refreshMarkEligibility({quiet:true});
-  if(APP.identity.hasPersonal&&!DAILY_EVIDENCE.busy)void loadDailyClose({quiet:true});
+  if(APP.identity.hasPersonal&&!DAILY_EVIDENCE.busy&&!PARTIDA_BUSY)void loadDailyClose({quiet:true});
 });
 window.addEventListener('pageshow',()=>void checkDashboardVersion());
 

@@ -16,6 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="images/dashboard/fondo-1-1920.webp" type="image/webp" media="(min-width: 901px)">
 <link rel="stylesheet" href="assets/css/paginas/dashboard.css?v=ds-51-final-consolidation">
+<link rel="stylesheet" href="assets/css/paginas/dashboard-jornada-partida.css?v=1">
   <link rel="stylesheet" href="assets/css/paginas/dashboard-person-profile.css?v=ds-51-final-consolidation">
 <link rel="stylesheet" href="https://unpkg.com/cropperjs@1.6.1/dist/cropper.css" />
 <link rel="stylesheet" href="assets/css/paginas/dashboard-mobile.css?v=retirada-35-1">
@@ -817,6 +818,7 @@
             </div>
 
             <!-- Checklist cards -->
+            <section class="jp-card" id="jornada-partida-mobile" aria-label="Jornada partida" aria-live="polite" hidden></section>
             <div class="mcv2-checklist" id="mobile-close-list"></div>
 
             <!-- Hidden date/status for JS compat -->
@@ -975,6 +977,7 @@
               <span class="day-close-state" id="day-close-state" data-state="loading" tabindex="-1"><i></i>Cargando</span>
             </header>
 
+            <section class="jp-card" id="jornada-partida-desktop" aria-label="Jornada partida" aria-live="polite" hidden></section>
             <div class="day-close-layout">
               <div class="day-close-checklist" id="day-close-checklist" aria-live="polite"></div>
 
@@ -3735,7 +3738,8 @@
 
 
 <script src="assets/js/zoom-model.js?v=2"></script>
-<script src="assets/js/dashboard-close-model.js?v=12"></script>
+<script src="assets/js/dashboard-jornada-partida.js?v=1"></script>
+<script src="assets/js/dashboard-close-model.js?v=13"></script>
 <script src="assets/js/facebook-receipt.js?v=8"></script>
 <script src="assets/js/dashboard-announcement-modal.js?v=5"></script>
 <script src="assets/js/dashboard-month-progress.js?v=4"></script>
@@ -3977,7 +3981,7 @@
   </div>
 </dialog>
 <script src="assets/js/dashboard-evidence-retirement.js?v=2"></script>
-<script src="assets/js/dashboard.js?v=apartados-55-retiro-62"></script>
+<script src="assets/js/dashboard.js?v=apartados-55-retiro-62-partida-64"></script>
 <script src="assets/js/dashboard-reclutamiento.js?v=11"></script>
 <script src="assets/js/dashboard-overview-modal.js?v=ds-51-surfaces"></script>
 <script src="assets/js/dashboard-evidence-corrections.js?v=1"></script>

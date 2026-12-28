@@ -32,6 +32,10 @@
     if(!close||close.estado!=='incompleta'||mark?.estado==='J'||close.justificado===true)return [];
     const reasons=[];
     if(Object.hasOwn(close,'entrada_at')&&!close.entrada_at&&!mark)reasons.push('Registro de entrada');
+    if(close.jornada_partida){
+      if(!close.jornada_partida.salida_1_at)reasons.push('Salida del primer turno');
+      if(!close.jornada_partida.entrada_2_at)reasons.push('Entrada del segundo turno');
+    }
     const labels={rpe:'RPE y evidencias del día',salida:'Evidencia de salida'};
     for(const item of close.requisitos||[]){
       // Facebook has its own deadline and does not determine the working-day close.
@@ -56,7 +60,7 @@
   }
 
   function hasPendingWork(close){
-    return (close?.requisitos||[]).some(item=>!['salida','comparticiones'].includes(item.tipo)&&!item.completo)
+    return Number(close?.jornada_partida?.pendientes||0)>0 || (close?.requisitos||[]).some(item=>!['salida','comparticiones'].includes(item.tipo)&&!item.completo)
       || (close?.asignaciones||[]).some(item=>item.estado!=='cancelada'&&!item.completo);
   }
   function workClosed(close){
