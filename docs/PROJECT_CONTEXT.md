@@ -58,6 +58,6 @@ Los índices [documentación](README.md) y [tareas](tasks/README.md) permiten ab
 
 [KJA-045](tasks/KJA-045.md): **REVISAR**. Formulario de Asignaciones con espaciado 8/16/24 y título centrado. Sin scroll interno, aviso de fecha ni subtítulo; cuerpo y acción en flujo natural. Las tres columnas comparten altura, ampliando Resumen del día. Recursos `espaciado-45-4`. La comprobación final de cuatro tamaños incluye Sorteo expandido, ausencia de scroll interno y acceso por teclado; las capturas anteriores con fecha/scroll no representan el resultado final.
 
-[KJA-046](tasks/KJA-046.md): **HECHO local**. Los tres accesos Contactar a Ingeniería dirigen a Piero, WhatsApp 945322994, mediante modal propio del portal con horario lunes a viernes 08:00–13:00, hora de Perú. Escape/Cancelar y destino comprobados en Edge sin abrir WhatsApp ni enviar mensajes.
+[KJA-065](tasks/KJA-065.md) · REVISAR. Contacto de Ingeniería para Wilson y Dayana con sus horarios habituales de gestión confirmados en Supabase. Sustituye [KJA-046](tasks/KJA-046.md).
 
 Validación previa al PR: 51/51 pruebas seleccionadas de esqueletos/panel y formulario en cuatro tamaños. Se amplió la ventana temporal de una prueba para evitar un fallo por carga del entorno, sin cambiar tiempos de producción. No se acredita la suite histórica completa ni despliegue. Reportes, capturas temporales y SQL de horarios quedan fuera del cambio de producto. Siguiente acción: revisión del PR de `feat/pierokja` a `master`.
