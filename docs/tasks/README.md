@@ -1,6 +1,8 @@
 
 # Tareas de KJA
 
+- [KJA-065 — Contactos y horarios de Ingeniería](KJA-065.md).
+
 - [KJA-062 — Retiro semanal de evidencias desde Gestión](KJA-062.md).
 
 - [KJA-059 — Tolerancia de marcado por modalidad](KJA-059.md).
