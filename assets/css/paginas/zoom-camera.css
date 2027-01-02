@@ -87,3 +87,123 @@ th[aria-sort="ascending"] .zoom-camera-sort-icon,th[aria-sort="descending"] .zoo
  .zoom-camera-count-badge{align-self:flex-start}
  .zoom-camera-report tbody th{min-width:140px}
 }
+
+/* Dark palette for the camera report rendered inside the Zoom iframe. */
+:root[data-theme="dark"] .zoom-camera-report {
+  border-color: #31516c;
+  background: #102d47;
+  color: #e7eef7;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .zoom-camera-report :is(.zoom-camera-report-head p,.zoom-camera-explainer,[data-report-status],[data-report-coverage],.zoom-camera-footnote,.zoom-camera-report th small,.zoom-camera-empty-state p) {
+  color: #b8cee2;
+}
+:root[data-theme="dark"] .zoom-camera-report-tools {
+  border-color: #31516c;
+}
+:root[data-theme="dark"] .zoom-camera-report :is(select,button:not([data-report-export])) {
+  border-color: #41627d;
+  background: #173b59;
+  color: #e7eef7;
+}
+:root[data-theme="dark"] .zoom-camera-report button:not([data-report-export]):hover {
+  background: #205274;
+}
+:root[data-theme="dark"] .zoom-camera-report button[data-report-export] {
+  border-color: #2878b8;
+  background: #2878b8;
+  color: #f5fbff;
+}
+:root[data-theme="dark"] .zoom-camera-report-filter-bar {
+  border-color: #31516c;
+  background: #153954;
+  box-shadow: none;
+}
+:root[data-theme="dark"] .zoom-camera-search-box,
+:root[data-theme="dark"] .zoom-camera-select-box {
+  border-color: #41627d;
+  background: #10243a;
+  box-shadow: none;
+}
+:root[data-theme="dark"] .zoom-camera-search-box input[type="search"],
+:root[data-theme="dark"] .zoom-camera-select-box select {
+  background: transparent;
+  color: #edf5fd;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .zoom-camera-search-box input[type="search"]::placeholder {
+  color: #a9bfd4;
+  opacity: 1;
+}
+:root[data-theme="dark"] .zoom-camera-field-icon,
+:root[data-theme="dark"] .zoom-camera-chevron {
+  color: #a9bfd4;
+}
+:root[data-theme="dark"] .zoom-camera-count-badge {
+  border-color: #41627d;
+  background: #194367;
+  color: #d9eeff;
+}
+:root[data-theme="dark"] .zoom-camera-table-scroll {
+  border-color: #31516c;
+  background: #102d47;
+  scrollbar-color: #41627d #10243a;
+}
+:root[data-theme="dark"] .zoom-camera-report caption,
+:root[data-theme="dark"] .zoom-camera-report thead th,
+:root[data-theme="dark"] .zoom-camera-report thead th:first-child {
+  background: #153954;
+  color: #d6e7f7;
+}
+:root[data-theme="dark"] .zoom-camera-report th,
+:root[data-theme="dark"] .zoom-camera-report td {
+  border-color: #294863;
+  color: #d3e2f1;
+}
+:root[data-theme="dark"] .zoom-camera-report tr > :first-child {
+  background: #102d47;
+}
+:root[data-theme="dark"] .zoom-camera-sort-btn {
+  background: transparent !important;
+  color: #d6e7f7;
+}
+:root[data-theme="dark"] .zoom-camera-sort-btn:hover,
+:root[data-theme="dark"] th[aria-sort="ascending"] .zoom-camera-sort-icon,
+:root[data-theme="dark"] th[aria-sort="descending"] .zoom-camera-sort-icon {
+  color: #8bcaff;
+}
+:root[data-theme="dark"] .zoom-camera-pct-bar {
+  background: #36516a;
+}
+:root[data-theme="dark"] .zoom-camera-empty-state {
+  border-color: #41627d;
+  background: #153954;
+}
+:root[data-theme="dark"] .zoom-camera-state {
+  border: 1px solid #41627d;
+  background: #203b53;
+  color: #d3e2f1;
+}
+:root[data-theme="dark"] .zoom-camera-state.is-on {
+  border-color: #27765f;
+  background: #17463f;
+  color: #a8e8d0;
+}
+:root[data-theme="dark"] .zoom-camera-state.is-off {
+  border-color: #87652d;
+  background: #493a1b;
+  color: #ffe09a;
+}
+:root[data-theme="dark"] [data-camera-host] {
+  border-color: #31516c;
+}
+:root[data-theme="dark"] [data-camera-host] p {
+  color: #b8cee2;
+}
+:root[data-theme="dark"] [data-camera-list] li {
+  border-color: #294863;
+}
+:root[data-theme="dark"] .zoom-camera-report ::selection {
+  background: #235477;
+  color: #f4f9ff;
+}

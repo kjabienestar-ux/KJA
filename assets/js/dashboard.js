@@ -547,7 +547,9 @@ async function removeProfileCover(){
 }
 
 function showAccess(message){
+  window.KJADashboardTheme?.setAdminMode(false);
   resetAdminAttendanceView();
+  window.KJAPersonalTasks?.reset();
   window.KJAAdminAccounts?.reset();
   if(typeof window!=='undefined')window.KJAPausasLocal?.signOut();
   if(typeof resetPeopleWorkbench==='function')resetPeopleWorkbench();
@@ -689,6 +691,7 @@ $('form-admin').addEventListener('submit',async e=>{
 
 async function logout(message){
   resetAdminAttendanceView();
+  window.KJAPersonalTasks?.reset();
   window.KJAPausasLocal?.signOut();
   window.KJASeguimiento?.reset();
   clearInterval(APP.sessionTimer);clearInterval(APP.markTimer);clearInterval(DASH_VERSION_TIMER);document.title=BASE_DOCUMENT_TITLE;localStorage.removeItem(DEADLINE_KEY);localStorage.removeItem(SHELL_KEY);
@@ -833,6 +836,7 @@ function panelPermite(view){
   return !APP.access.acceso_panel||!Array.isArray(APP.access.apartados)||APP.access.apartados.includes(view);
 }
 async function openPortal(activeSession,bootstrap=null){
+  APP.daysOffBalance=null;APP.daysOffAvailable=null;
   const session=activeSession||(await accessWithDeadline(db.auth.getSession())).data.session;
   resetAdminAttendanceView();
   APP.sessionUid=session?.user?.id||'';
@@ -853,6 +857,7 @@ async function openPortal(activeSession,bootstrap=null){
   APP.cierre=null;APP.dailyCloseResolved=false;APP.dailyCloseGeneration++;APP.dailyCloseRequest=null;
   resetDailyCloseUi();
   APP.access={rol:access?.rol||'visor',acceso_panel:!!access?.acceso_panel,apartados:access?.apartados??null,sistemasPanel:access?.sistemas_panel};
+  window.KJADashboardTheme?.setAdminMode(APP.access.acceso_panel);
   // El permiso es independiente de Sistemas; el servidor lo resuelve en cada arranque.
   APP.access.superadmin=access?.superadmin===true;
   window.KJAAdminAccounts?.bootstrap(APP.access.superadmin);
@@ -891,6 +896,8 @@ async function openPortal(activeSession,bootstrap=null){
     $('nav-gestion').hidden=true;
     $('admin-nav-divider').hidden=true;
   }
+  $('nav-tareas').hidden=APP.access.acceso_panel;
+  $('mobile-action-tasks').hidden=APP.access.acceso_panel;
   syncRecruitmentNavigation();
   $('mobile-action-team').hidden=!APP.identity.isLeader;
   $('mobile-action-admin').hidden=!APP.access.acceso_panel||!panelPermite('gestion');
@@ -2063,7 +2070,7 @@ function openPersonalRequest(type='justificacion',date='',trigger=null){
   const normalized=PERSONAL_REQUEST_TYPES[type]?type:'justificacion',config=PERSONAL_REQUEST_TYPES[normalized],today=isoLima(),absence=config.evidence;
   const dayOff=normalized==='dia_libre';
   if(dayOff&&APP.daysOffAvailable==null){toast('No se pudo consultar tu saldo. Actualiza tus solicitudes e inténtalo nuevamente.',true);return}
-  if(dayOff&&APP.daysOffAvailable<=0){toast('No tienes días libres disponibles: revisa tu saldo y las solicitudes pendientes.',true);return}
+  if(dayOff&&APP.daysOffAvailable<=0){toast('Tu saldo disponible es 0. Consulta con Dirección si ya te corresponde saldo de días libres.',true);return}
   PERSONAL_REQUEST.trigger=trigger||document.activeElement;
   resetPersonalRequestEvidence();personalRequestMessage('');
   $('personal-request-type').value=normalized;
@@ -2074,6 +2081,7 @@ function openPersonalRequest(type='justificacion',date='',trigger=null){
   $('personal-request-evidence').hidden=!(config.evidence||dayOff);$('personal-request-note').hidden=!(config.evidence||dayOff);
   $('personal-request-file-button').querySelector('b').textContent=dayOff?'Adjuntar solicitud previa':'Adjuntar evidencia';
   $('personal-request-note').textContent=dayOff?'Adjunta una captura o comprobante donde se vea que ya solicitaste los días elegidos. Dirección revisará esta evidencia.':'La evidencia es obligatoria para justificar una ausencia.';
+  $('personal-request-submit').disabled=false;
   const start=$('personal-request-start'),end=$('personal-request-end'),selected=date||today;
   start.min=dayOff?addIsoDays(APP.daysOffToday||today,1):absence?addIsoDays(today,-90):addIsoDays(today,-7);start.max=absence?today:addIsoDays(APP.daysOffToday||today,180);
   const safeSelected=selected<start.min?start.min:selected>start.max?start.max:selected;
@@ -2089,10 +2097,11 @@ function openPersonalRequest(type='justificacion',date='',trigger=null){
   PERSONAL_REQUEST.dates=[];
   $('leave-selection-summary').hidden=true;
   if(dayOff){
-    start.value='';end.value='';$('personal-request-title').textContent='Elige tus días libres';$('personal-request-copy').textContent=`Puedes seleccionar hasta ${APP.daysOffAvailable} ${APP.daysOffAvailable===1?'día':'días'}, de martes a jueves, incluso en distintos meses. Dirección revisará cada fecha y podrá aprobarla, rechazarla o proponer otra. Las comparticiones de Facebook se mantienen.`;
+    const dayOffCopy=`Puedes seleccionar hasta ${APP.daysOffAvailable} ${APP.daysOffAvailable===1?'día':'días'}, de martes a jueves, incluso en distintos meses. Dirección revisará cada fecha y podrá aprobarla, rechazarla o proponer otra. Las comparticiones de Facebook se mantienen.`;
+    start.value='';end.value='';$('personal-request-title').textContent='Elige tus días libres';$('personal-request-copy').textContent=dayOffCopy;
     if(typeof document!=='undefined'&&typeof document.getElementById==='function'){
       const heroText=document.getElementById('day-off-hero-text');
-      if(heroText)heroText.textContent=`Puedes seleccionar hasta ${APP.daysOffAvailable} ${APP.daysOffAvailable===1?'día':'días'}, de martes a jueves, incluso en distintos meses. Dirección revisará cada fecha y podrá aprobarla, rechazarla o proponer otra.`;
+      if(heroText)heroText.textContent=dayOffCopy;
       const s1=document.getElementById('day-off-step-1');if(s1){s1.classList.add('is-current');s1.classList.remove('is-completed');}
       const s2=document.getElementById('day-off-step-2');if(s2)s2.classList.remove('is-current','is-completed');
       const s3=document.getElementById('day-off-step-3');if(s3)s3.classList.remove('is-current','is-completed');
@@ -3561,6 +3570,7 @@ function syncRecruitmentNavigation(){
 }
 
 function goView(view){
+  if(view==='tareas'&&APP.access.acceso_panel){toast('Tareas personales está disponible para cuentas de colaboradores.',true);return;}
   if(['gestion','marketing','zoom','reclutamiento','cert-cuentas'].includes(view)&&!panelPermite(view)){toast('Tu cuenta no tiene acceso a este apartado.',true);return;}
   if(view==='admin-cuentas'&&!APP.access.superadmin){toast('Esta sección está reservada a los dos superadministradores.',true);return;}
   if(view==='reclutamiento'&&!(APP.access.acceso_panel&&APP.access.rol==='direccion')){toast('Reclutamiento está reservado a Dirección.',true);return;}
@@ -3577,7 +3587,7 @@ function goView(view){
   if(view==='reclutamiento'){closeMenu();return window.kjaRecruitment?.refresh?.();}
   if(view==='zoom'){closeMenu();return window.KJAZoom?.load();}
   if(matchMedia('(max-width:900px)').matches)window.scrollTo(0,0);
-  closeMenu(); if(view==='asistencia')return Promise.allSettled([loadPersonalRequests(),loadAttendanceTeammates()]); if(view==='equipo')return loadTeam(); if(view==='gestion')return showAdminSection(APP.adminSection);
+  closeMenu(); if(view==='tareas')return window.KJAPersonalTasks?.load(db,APP.sessionUid); if(view==='asistencia')return Promise.allSettled([loadPersonalRequests(),loadAttendanceTeammates()]); if(view==='equipo')return loadTeam(); if(view==='gestion')return showAdminSection(APP.adminSection);
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>goView(b.dataset.view)); document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goView(b.dataset.go));
 document.querySelectorAll('[data-mobile-action]').forEach(button=>button.onclick=()=>{

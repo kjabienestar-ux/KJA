@@ -63,8 +63,8 @@
   }
 
   function syncMainNav(desk){
-    const certs=$('nav-cert-cuentas'),zoom=$('nav-zoom'),divider=$('sys-nav-divider');
-    setHidden(divider,!!certs?.hidden&&!!zoom?.hidden);
+    const tasks=$('nav-tareas'),certs=$('nav-cert-cuentas'),zoom=$('nav-zoom'),divider=$('sys-nav-divider');
+    setHidden(divider,!!tasks?.hidden&&!!certs?.hidden&&!!zoom?.hidden);
     // Publicaciones y Mi perfil cierran el menú; la línea solo aparece si hay destinos encima.
     const tools=$('tools-nav-divider');
     if(tools){
