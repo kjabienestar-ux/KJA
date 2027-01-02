@@ -55,7 +55,7 @@
   #portal[data-admin-rail="icons"] > #sidebar .side-user .side-user-copy :is(b,small){display:none}
 
   #portal[data-admin-rail] > #sidebar .admin-rail-toggle:not([hidden]){
-    display:flex;align-items:center;justify-content:center;gap:10px;width:44px;height:36px;margin:auto auto 0;
+    display:flex;align-items:center;justify-content:center;gap:10px;width:44px;height:36px;margin:12px auto 0;
     padding:0;border:0;border-radius:8px;color:var(--kja-text-secondary, #6c6a64);background:transparent;font:inherit;font-size:13px;
   }
   #portal[data-admin-rail] > #sidebar .admin-rail-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s}

@@ -1,5 +1,9 @@
 # KJA — contexto vigente
 
+[KJA-064](tasks/KJA-064.md) · REVISAR local. Solicitudes de días libres según saldo individual, sin habilitación global desde Dirección; se conserva el ajuste del tema administrativo. No se cambiaron saldos ni se aplicaron migraciones.
+
+[KJA-063](tasks/KJA-063.md) · REVISAR. Sección voluntaria de tareas personales en `fix/siguiente-cambio`, privada por usuario y aislada de evidencias/asignaciones de asistencia. La implementación y las pruebas son locales; falta revisión y aplicación autorizada de la migración.
+
 [KJA-062](tasks/KJA-062.md) · REVISAR. Retiro semanal en Gestión → Acceso, marcado y evidencias → Evidencias. Pendientes migración, función y publicación.
 
 [KJA-059](tasks/KJA-059.md) · REVISAR. Reglas de marcado con tolerancia presencial y virtual por separado; rama `cambios-horarios` lista para PR. Migración en supabase/migrations sin ejecutar: hasta aplicarla rige la tolerancia general.
@@ -25,12 +29,12 @@ Revisión visual de Piero en localhost: los seis defectos de filtros, campos, ac
 
 Última tarea: [KJA-047](tasks/KJA-047.md), SQL preparado para Arellis (62) solo el 20/11/2026, 14:00–19:00 Lima. Viernes figura no laborable: el script habilita únicamente esa fecha. Lectura real y prueba PostgreSQL local 1/1; no ejecutado en producción ni incluido en PR #196. Siguiente acción: Piero ejecuta el archivo y comprueba la consulta final.
 
-Actualizado: 26/11/2026. Este contexto recoge lo comprobado en esta copia; no reconstruye el estado global de producción.
+Actualizado: 30/12/2026. Este contexto recoge lo comprobado en esta copia; no reconstruye el estado global de producción.
 
 ## Base y restricciones
 
 - Rama autorizada: `feat/pierokja`. Base de KJA-048/049/050: `6f54c2c97b5f89d2175699840871e62858f994d2`, con el PR #195 incorporado. El PR #196 de fluidez fue integrado en `master`; la entrega de KJA-051 se realiza en un PR posterior. SQL, Excel y formulario son entregables separados; no se ejecutan ni se publican por esta tarea.
-- Copia autorizada en este equipo: `KJA-trabajo-limpio`. La copia original `KJA` conserva cambios ajenos y no se debe intervenir. Usar la raíz real de la copia autorizada, sin convertir esta ubicación local en una dependencia portable.
+- Para KJA-063, la copia clonada `KJA` y la rama `fix/siguiente-cambio` fueron indicadas expresamente por Wilson; no cambiar a `master`. La autorización es específica de esta tarea.
 - Aplicación estática con Supabase. Leer [PRODUCT](../PRODUCT.md) y la documentación del módulo. Conservar asistencia, permisos, historial, activaciones y hora oficial del servidor en America/Lima.
 - Administración: diseño y validación solo de escritorio por instrucción de Piero; no ampliar ni eliminar adaptaciones móviles existentes. Sin migraciones ni despliegue de funciones para tareas documentales.
 

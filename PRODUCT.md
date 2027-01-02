@@ -27,6 +27,7 @@ El portal conecta el marcado de asistencia con la evidencia real de la gestión 
 - Todos deben presentar evidencias de comparticiones y del trabajo realizado durante el día.
 - Los PPT, GPT, inducciones u otros entregables solo son obligatorios cuando han sido asignados.
 - Si no existe marca de salida, la entrada se conserva para auditoría, pero la jornada queda incompleta y no cuenta como asistencia válida.
+- La sección «Tareas» es una herramienta voluntaria de organización personal, independiente de las evidencias y asignaciones de asistencia. Cada cuenta administra una lista privada propia; no es requisito laboral ni participa en el cierre de jornada.
 
 ## Capabilities and Constraints
 

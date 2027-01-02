@@ -2,7 +2,8 @@
 # Tareas de KJA
 
 - [KJA-065 — Contactos y horarios de Ingeniería](KJA-065.md).
-
+- [KJA-064 — Saldo individual de días libres y tema administrativo](KJA-064.md).
+- [KJA-063 — Tablero personal y opcional de tareas](KJA-063.md).
 - [KJA-062 — Retiro semanal de evidencias desde Gestión](KJA-062.md).
 
 - [KJA-059 — Tolerancia de marcado por modalidad](KJA-059.md).

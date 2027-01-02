@@ -117,3 +117,125 @@ body:has(> .sdk-shell:not([hidden])){margin:0;background:#f5f5f7}
 .sdk-embedded .sdk-nav,.sdk-embedded .sdk-dashboard-return,.sdk-embedded #sdk-delegation{display:none!important}
 .sdk-embedded .sdk-shell{min-height:0}
 .sdk-embedded .sdk-content{padding:24px;max-width:100%}
+
+/* Follow the dashboard theme inside the same-origin embedded Zoom manager. */
+:root[data-theme="dark"] body:has(> .sdk-shell:not([hidden])) {
+  background: #071726;
+}
+:root[data-theme="dark"] .sdk-shell {
+  --sdk-ink: #e7eef7;
+  --sdk-muted: #b8cee2;
+  --sdk-line: #31516c;
+  --sdk-blue: #2878b8;
+  background: #071726;
+  color: var(--sdk-ink);
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .sdk-shell :is(#sdk-delegation,.sdk-meeting-section,.sdk-section-head,.sdk-nav) {
+  background-color: #102d47;
+}
+:root[data-theme="dark"] .sdk-nav,
+:root[data-theme="dark"] .sdk-meeting-section,
+:root[data-theme="dark"] #sdk-delegation {
+  border-color: var(--sdk-line);
+  background: #102d47;
+  color: var(--sdk-ink);
+}
+:root[data-theme="dark"] .sdk-section-head {
+  border-color: var(--sdk-line);
+  background: #153954;
+}
+:root[data-theme="dark"] .sdk-header {
+  border: 1px solid #41627d;
+  background: linear-gradient(130deg, #164a70, #17628b);
+}
+:root[data-theme="dark"] .sdk-hero-icon {
+  border: 1px solid #7ab7e5;
+  background: #153954;
+  color: #9bd2ff;
+}
+:root[data-theme="dark"] .sdk-brand span,
+:root[data-theme="dark"] .sdk-section-head>span,
+:root[data-theme="dark"] .sdk-device,
+:root[data-theme="dark"] .sdk-meeting-note,
+:root[data-theme="dark"] .sdk-operators-label,
+:root[data-theme="dark"] .sdk-delegation-body>p,
+:root[data-theme="dark"] .sdk-access-person small,
+:root[data-theme="dark"] #sdk-dashboard-help {
+  color: #b8cee2;
+}
+:root[data-theme="dark"] .sdk-shell #sdk-message:not(:empty),
+:root[data-theme="dark"] #sdk-access-message {
+  color: #a9d7ff;
+}
+:root[data-theme="dark"] .sdk-meeting+.sdk-meeting,
+:root[data-theme="dark"] .sdk-operators,
+:root[data-theme="dark"] .sdk-delegation-body,
+:root[data-theme="dark"] .sdk-access-person,
+:root[data-theme="dark"] #sdk-controls .sdk-dashboard-return {
+  border-color: #31516c;
+}
+:root[data-theme="dark"] .sdk-availability {
+  color: #c1d4e7;
+}
+:root[data-theme="dark"] .sdk-availability.is-enabled {
+  color: #a8e8d0;
+  background: #17463f;
+}
+:root[data-theme="dark"] .sdk-operators li,
+:root[data-theme="dark"] .sdk-access-empty {
+  background: #173b59;
+  color: #d3e2f1;
+}
+:root[data-theme="dark"] .sdk-shell button,
+:root[data-theme="dark"] #sdk-controls button:not(.sdk-dashboard-link) {
+  border-color: #2878b8;
+  background: #2878b8;
+  color: #f5fbff;
+}
+:root[data-theme="dark"] .sdk-shell button:hover,
+:root[data-theme="dark"] #sdk-controls button:not(.sdk-dashboard-link):hover {
+  border-color: #4a9cdb;
+  background: #348bd0;
+}
+:root[data-theme="dark"] .sdk-shell button:disabled,
+:root[data-theme="dark"] #sdk-controls button:disabled {
+  border-color: #36516a;
+  background: #203b53;
+  color: #b4c9dc;
+}
+:root[data-theme="dark"] .sdk-shell select,
+:root[data-theme="dark"] .sdk-shell input {
+  border-color: #41627d;
+  background: #0a1b2c;
+  color: #edf5fd;
+}
+:root[data-theme="dark"] .sdk-shell input::placeholder {
+  color: #a9bfd4;
+}
+:root[data-theme="dark"] #sdk-controls {
+  border-color: #41627d;
+  background: #10243a;
+  color: #e7eef7;
+}
+:root[data-theme="dark"] #sdk-access-count,
+:root[data-theme="dark"] .sdk-access-avatar {
+  background: #194367;
+  color: #c6e4ff;
+}
+:root[data-theme="dark"] .sdk-shell .sdk-access-remove {
+  border-color: #754350;
+  background: #482631;
+  color: #ffc2ce;
+}
+:root[data-theme="dark"] .sdk-shell .sdk-access-remove:hover {
+  border-color: #a65c6c;
+  background: #5b2e3b;
+}
+:root[data-theme="dark"] #sdk-controls .sdk-dashboard-link {
+  background: #2878b8;
+}
+:root[data-theme="dark"] .sdk-shell ::selection {
+  background: #235477;
+  color: #f4f9ff;
+}

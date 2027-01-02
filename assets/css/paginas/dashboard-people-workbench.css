@@ -613,4 +613,4 @@
   #pw-profile-dialog .pw-profile-tabs button{white-space:nowrap}
 }
 
-@media (min-width:901px){#admin-person-modal.pw-legacy-editor .pw-inline-form .pw-shift-day:has([data-pw-day-mode] option[value="no_gestiona"]:checked) :is(input:disabled,.af-trigger:disabled){background:#e4e0dc;color:#625b55;border-color:#bdb5ae;opacity:1}}
+@media (min-width:901px){#admin-person-modal.pw-legacy-editor .pw-inline-form .pw-shift-day:has([data-pw-day-mode] option[value="no_gestiona"]:checked) :is(input:disabled,.af-trigger:disabled){background:var(--kja-theme-palette-hex-e4e0dc-63e0f306);color:var(--kja-theme-palette-hex-625b55-a0ea389b);border-color:var(--kja-theme-palette-hex-bdb5ae-1a39a2f9);opacity:1}}
